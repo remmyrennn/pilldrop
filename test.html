@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pill Drop · test drive</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0a0a12;
+      color: #fff;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #app {
+      max-width: 480px;
+      width: 100%;
+      background: #0e0e18;
+      border-radius: 32px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      margin: 16px;
+      padding: 20px 16px 30px;
+    }
+    .logo-area {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .logo-area img {
+      height: 48px;
+    }
+    .banner {
+      background: linear-gradient(135deg,#7b2ff7,#f107a3);
+      border-radius: 24px;
+      padding: 18px 12px;
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 0 #3a1a5e;
+    }
+    .banner small {
+      display: block;
+      font-weight: 400;
+      font-size: 13px;
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 20px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .char-card {
+      background: #131320;
+      border: 2px solid #2c2c44;
+      border-radius: 20px;
+      padding: 8px 4px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 4px 0 #0a0a10;
+    }
+    .char-card img {
+      width: 100%;
+      aspect-ratio: 1/1;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 6px #00000066);
+      display: block;
+    }
+    .char-card .char-label {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .char-card.selected {
+      border-color: #a855f7;
+      background: #1f1738;
+      box-shadow: 0 0 0 2px #7b2ff7, 0 6px 0 #4a1f7a;
+      transform: scale(1.02);
+    }
+    .play-btn {
+      width: 100%;
+      padding: 18px 0;
+      border: none;
+      border-radius: 40px;
+      background: linear-gradient(90deg,#22c55e,#16a34a);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #0e5c2a;
+      transition: 0.06s linear;
+      letter-spacing: 1px;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .play-btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 2px 0 #0e5c2a;
+    }
+    .play-btn svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+    .sandbox-note {
+      text-align: center;
+      font-size: 12px;
+      color: #667;
+      margin-top: 24px;
+      border-top: 1px solid #1f1f32;
+      padding-top: 20px;
+      letter-spacing: 0.3px;
+    }
+    .sandbox-note span {
+      background: #1a1a2e;
+      padding: 4px 12px;
+      border-radius: 40px;
+      color: #b0b0d0;
+    }
+    .status-badge {
+      background: #1f1f32;
+      border-radius: 30px;
+      padding: 6px 14px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #a0e9a0;
+      border: 1px solid #3a5a3a;
+      margin-bottom: 8px;
+    }
+    .status-badge .dot {
+      width: 10px;
+      height: 10px;
+      background: #4ade80;
+      border-radius: 10px;
+      display: inline-block;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- header / logo -->
+  <div class="logo-area">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40'%3E%3Crect width='120' height='40' rx='12' fill='%231e1e32'/%3E%3Ctext x='20' y='26' font-family='Segoe UI, Arial' font-weight='800' font-size='22' fill='%23f0f0ff'%3EPill%3C/t%3E%3Ctext x='68' y='26' font-family='Segoe UI, Arial' font-weight='800' font-size='22' fill='%23c084fc'%3EDrop%3C/t%3E%3C/svg%3E" alt="Pill Drop" style="height:48px;">
+  </div>
+
+  <!-- banner -->
+  <div class="banner">
+    ⚡ TEST DRIVE · NO LOGIN
+    <small>select character → launch game instantly</small>
+  </div>
+
+  <!-- status -->
+  <div style="display: flex; justify-content: center; margin-bottom: 6px;">
+    <div class="status-badge">
+      <span class="dot"></span> sandbox mode · local only
+    </div>
+  </div>
+
+  <!-- character selection -->
+  <div class="section-title">🧪 choose your pill</div>
+  <div class="char-grid" id="charGrid"></div>
+
+  <!-- play button -->
+  <button class="play-btn" id="playBtn">
+    <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21 5,3" /></svg>
+    LAUNCH GAME
+  </button>
+
+  <!-- tiny note -->
+  <div class="sandbox-note">
+    <span>🕹️ offline · no database · no login · just play</span>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---------- NO LOGIN, NO DATABASE ----------
+    // character list (4 options)
+    const CHARACTERS = [
+      { id: 1, name: '⚡ Volt', emoji: '🧪', img: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2238%22 fill=%22%233b1f6e%22 stroke=%22%239977ff%22 stroke-width=%223%22/%3E%3Ctext x=%2230%22 y=%2252%22 font-size=%2236%22 fill=%22%23f0e6ff%22%3E🧪%3C/text%3E%3C/svg%3E' },
+      { id: 2, name: '🌀 Nova', emoji: '🌀', img: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2238%22 fill=%22%231a3a4a%22 stroke=%22%2349b0e0%22 stroke-width=%223%22/%3E%3Ctext x=%2228%22 y=%2252%22 font-size=%2236%22 fill=%22%23d4f4ff%22%3E🌀%3C/text%3E%3C/svg%3E' },
+      { id: 3, name: '🍬 Glitch', emoji: '🍬', img: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2238%22 fill=%22%234a1a3a%22 stroke=%22%23ff77aa%22 stroke-width=%223%22/%3E%3Ctext x=%2228%22 y=%2252%22 font-size=%2236%22 fill=%22%23ffe0f0%22%3E🍬%3C/text%3E%3C/svg%3E' },
+      { id: 4, name: '💎 Onyx', emoji: '💎', img: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2238%22 fill=%22%23222a3a%22 stroke=%22%23c0a0ff%22 stroke-width=%223%22/%3E%3Ctext x=%2228%22 y=%2252%22 font-size=%2236%22 fill=%22%23e8e0ff%22%3E💎%3C/text%3E%3C/svg%3E' }
+    ];
+
+    // default selection (first char)
+    let selectedCharId = 1;
+
+    // DOM refs
+    const grid = document.getElementById('charGrid');
+    const playBtn = document.getElementById('playBtn');
+
+    // render character cards
+    function renderCharacters() {
+      grid.innerHTML = '';
+      CHARACTERS.forEach(ch => {
+        const card = document.createElement('div');
+        card.className = 'char-card' + (ch.id === selectedCharId ? ' selected' : '');
+        card.dataset.charId = ch.id;
+
+        const img = document.createElement('img');
+        img.src = ch.img;
+        img.alt = ch.name;
+        img.loading = 'lazy';
+
+        const label = document.createElement('div');
+        label.className = 'char-label';
+        label.textContent = `${ch.emoji} ${ch.name}`;
+
+        card.appendChild(img);
+        card.appendChild(label);
+
+        card.addEventListener('click', (e) => {
+          e.stopPropagation();
+          // update selection
+          selectedCharId = ch.id;
+          // refresh UI
+          document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    // launch game - NO LOGIN, just pass character id via URL param
+    function launchGame() {
+      // build game.html url with char parameter (no user id, no database)
+      const gameUrl = `game.html?char=${selectedCharId}&mode=sandbox&t=${Date.now()}`;
+      // open in same tab (or you can use window.open for new tab)
+      window.location.href = gameUrl;
+    }
+
+    // attach play button
+    playBtn.addEventListener('click', launchGame);
+
+    // initial render
+    renderCharacters();
+
+    // (optional) keyboard shortcut: enter to launch
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target === document.body) {
+        launchGame();
+      }
+    });
+
+    // small helper: if game.html is missing, show a friendly alert (but we assume it exists)
+    console.log('✅ Pill Drop test drive ready. Select character and hit PLAY.');
+    console.log('ℹ️  No login, no database. Character ID:', selectedCharId);
+  })();
+</script>
+
+<!-- 
+  This is a pure offline test environment. 
+  - no login, no user accounts
+  - no localStorage restrictions
+  - character selection only, launches game.html with ?char=ID
+  - all assets are inline (no external requests)
+-->
+</body>
+</html>

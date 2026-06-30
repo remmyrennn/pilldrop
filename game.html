@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pill Drop</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0a0a12;
+    color: #fff;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100%;
+  }
+  a { color: inherit; }
+
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #0e0e18;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: #131320;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  header img.logo { height: 40px; }
+  header .x-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    font-size: 14px;
+    background: #1d1d2e;
+    padding: 8px 12px;
+    border-radius: 20px;
+  }
+  header .x-link svg { width: 16px; height: 16px; fill: #fff; }
+
+  .banner-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    overflow: hidden;
+    background: linear-gradient(135deg,#7b2ff7,#f107a3);
+  }
+  .banner-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .ca-row { display: flex; justify-content: center; padding: 14px 16px; }
+  .ca-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #1d1d2e;
+    border: 1px solid #3a3a55;
+    border-radius: 30px;
+    padding: 10px 18px;
+    font-size: 14px;
+    cursor: pointer;
+    color: #aaa;
+    transition: background 0.2s;
+  }
+  .ca-button:hover { background: #25253a; }
+  .ca-button .copy-icon { width: 16px; height: 16px; opacity: 0.7; }
+  .ca-button.copied { color: #4ade80; border-color: #4ade80; }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    padding: 0 16px;
+    margin: 18px 0 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .leaderboard-box {
+    margin: 0 16px;
+    background: #131320;
+    border-radius: 16px;
+    padding: 14px;
+    border: 1px solid #232336;
+  }
+  .countdown {
+    text-align: center;
+    font-size: 13px;
+    color: #f59e0b;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .countdown span { font-variant-numeric: tabular-nums; }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+  }
+  .lb-row.top1 { background: linear-gradient(90deg,#3a2c00,#1d1d2e); }
+  .lb-row.top2 { background: linear-gradient(90deg,#2a2a2a,#1d1d2e); }
+  .lb-row.top3 { background: linear-gradient(90deg,#3a1f00,#1d1d2e); }
+  .lb-rank { width: 26px; font-weight: 700; color: #888; }
+  .lb-row.top1 .lb-rank { color: #ffd700; }
+  .lb-row.top2 .lb-rank { color: #c0c0c0; }
+  .lb-row.top3 .lb-rank { color: #cd7f32; }
+  .lb-name {
+    flex: 1;
+    font-size: 14px;
+    padding-left: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lb-coins { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: #fbbf24; }
+  .lb-coins img { width: 16px; height: 16px; }
+  .lb-empty { text-align: center; color: #555; padding: 20px 0; font-size: 13px; }
+
+  .auth-box {
+    margin: 16px;
+    background: #131320;
+    border-radius: 16px;
+    padding: 18px;
+    border: 1px solid #232336;
+  }
+  .auth-tabs {
+    display: flex;
+    margin-bottom: 14px;
+    background: #0e0e18;
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .auth-tab { flex: 1; text-align: center; padding: 8px 0; font-size: 13px; border-radius: 8px; cursor: pointer; color: #888; }
+  .auth-tab.active { background: #7b2ff7; color: #fff; font-weight: 600; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; color: #999; margin-bottom: 4px; }
+  .field input {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 8px;
+    border: 1px solid #2c2c44;
+    background: #0e0e18;
+    color: #fff;
+    font-size: 14px;
+  }
+  .field input:focus { outline: none; border-color: #7b2ff7; }
+
+  .char-select { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .char-option { border: 2px solid #2c2c44; border-radius: 10px; padding: 6px; cursor: pointer; background: #0e0e18; text-align: center; }
+  .char-option img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .char-option.selected { border-color: #7b2ff7; background: #1d1430; }
+
+  .submit-btn {
+    width: 100%;
+    padding: 13px 0;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(90deg,#7b2ff7,#f107a3);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .form-error { color: #f87171; font-size: 12px; margin-top: 8px; text-align: center; }
+
+  .welcome-box {
+    margin: 16px;
+    background: #131320;
+    border-radius: 16px;
+    padding: 18px;
+    border: 1px solid #232336;
+    text-align: center;
+  }
+  .welcome-box .greet { font-size: 16px; margin-bottom: 4px; }
+  .welcome-box .greet b { color: #f107a3; }
+  .welcome-box .stats { display: flex; justify-content: center; gap: 24px; margin: 12px 0; }
+  .welcome-box .stat { text-align: center; }
+  .welcome-box .stat .val { font-size: 18px; font-weight: 700; color: #fbbf24; }
+  .welcome-box .stat .lbl { font-size: 11px; color: #888; }
+  .play-btn {
+    width: 100%;
+    padding: 16px 0;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(90deg,#22c55e,#16a34a);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 10px;
+    letter-spacing: 1px;
+  }
+  .logout-link { display: block; text-align: center; margin-top: 10px; font-size: 12px; color: #777; cursor: pointer; text-decoration: underline; }
+
+  footer { text-align: center; color: #555; font-size: 11px; padding: 24px 16px; margin-top: auto; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <header>
+    <img class="logo" src="logo.png" alt="Pill Drop Logo">
+    <a class="x-link" href="https://x.com/pilldropfun" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      @pilldropfun
+    </a>
+  </header>
+
+  <div class="banner-wrap">
+    <img src="banner.png" alt="Pill Drop Banner">
+  </div>
+
+  <div class="ca-row">
+    <div class="ca-button" id="caButton">
+      <span id="caText">CA: Coming Soon</span>
+      <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+      </svg>
+    </div>
+  </div>
+
+  <div class="section-title">🏆 Leaderboard</div>
+  <div class="leaderboard-box">
+    <div class="countdown">Next payout in <span id="countdownTimer">--:--</span></div>
+    <div id="leaderboardList">
+      <div class="lb-empty">Loading...</div>
+    </div>
+  </div>
+
+  <div id="authSection">
+    <div class="section-title">Join the Drop</div>
+    <div class="auth-box">
+      <div class="auth-tabs">
+        <div class="auth-tab active" data-tab="signup" id="tabSignup">Create Account</div>
+        <div class="auth-tab" data-tab="login" id="tabLogin">Log In</div>
+      </div>
+
+      <form id="signupForm">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="su_username" maxlength="20" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Solana Wallet Address</label>
+          <input type="text" id="su_wallet" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="su_password" required minlength="6">
+        </div>
+        <div class="field">
+          <label>Choose Your Character</label>
+          <div class="char-select" id="su_charSelect">
+            <div class="char-option selected" data-char="1"><img src="char1.png" alt="Character 1"></div>
+            <div class="char-option" data-char="2"><img src="char2.png" alt="Character 2"></div>
+            <div class="char-option" data-char="3"><img src="char3.png" alt="Character 3"></div>
+            <div class="char-option" data-char="4"><img src="char4.png" alt="Character 4"></div>
+          </div>
+        </div>
+        <button type="submit" class="submit-btn" id="signupBtn">Create Account</button>
+        <div class="form-error" id="signupError"></div>
+      </form>
+
+      <form id="loginForm" style="display:none;">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="li_username" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="li_password" required>
+        </div>
+        <button type="submit" class="submit-btn" id="loginBtn">Log In</button>
+        <div class="form-error" id="loginError"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="playerSection" style="display:none;">
+    <div class="section-title">Your Stats</div>
+    <div class="welcome-box">
+      <div class="greet">Welcome back, <b id="playerName">player</b></div>
+      <div class="stats">
+        <div class="stat">
+          <div class="val" id="playerCoins">0</div>
+          <div class="lbl">COINS</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="playerMiles">0</div>
+          <div class="lbl">MILES</div>
+        </div>
+      </div>
+      <div class="char-select" id="play_charSelect"></div>
+      <button class="play-btn" id="playBtn">▶ PLAY</button>
+      <div class="logout-link" id="logoutLink">Log out</div>
+    </div>
+  </div>
+
+  <footer>
+    Pill Drop &copy; 2026 &middot; Not financial advice. Play for fun.
+  </footer>
+
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://qjjyblckjvgrqpbmdqri.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqanlibGNranZncnFwYm1kcXJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MjAwODEsImV4cCI6MjA5ODM5NjA4MX0.63rAui5uAhwgpZiT1ykoyI6UawLRh2omPgkEpzNq7H8';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const LOCAL_KEY = 'pilldrop_session';
+
+  const caButton = document.getElementById('caButton');
+  const caText = document.getElementById('caText');
+  caButton.addEventListener('click', () => {
+    const textToCopy = 'Coming Soon';
+    navigator.clipboard.writeText(textToCopy).then(() => {
+      caText.textContent = 'Copied!';
+      caButton.classList.add('copied');
+      setTimeout(() => {
+        caText.textContent = 'CA: Coming Soon';
+        caButton.classList.remove('copied');
+      }, 1500);
+    }).catch(() => {
+      const tmp = document.createElement('textarea');
+      tmp.value = textToCopy;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand('copy');
+      document.body.removeChild(tmp);
+      caText.textContent = 'Copied!';
+      setTimeout(() => { caText.textContent = 'CA: Coming Soon'; }, 1500);
+    });
+  });
+
+  function updateCountdown() {
+    const now = new Date();
+    const next = new Date(now);
+    next.setMinutes(60, 0, 0);
+    if (next <= now) next.setHours(next.getHours() + 1);
+    const diff = next - now;
+    const mins = Math.floor(diff / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    document.getElementById('countdownTimer').textContent =
+      String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+  }
+  setInterval(updateCountdown, 1000);
+  updateCountdown();
+
+  async function loadLeaderboard() {
+    const listEl = document.getElementById('leaderboardList');
+    const { data, error } = await sb
+      .from('leaderboard_public')
+      .select('*')
+      .order('coins', { ascending: false })
+      .limit(10);
+
+    if (error) {
+      listEl.innerHTML = '<div class="lb-empty">Could not load leaderboard.</div>';
+      console.error(error);
+      return;
+    }
+    if (!data || data.length === 0) {
+      listEl.innerHTML = '<div class="lb-empty">No players yet. Be the first!</div>';
+      return;
+    }
+    listEl.innerHTML = data.map((row, i) => {
+      const rankClass = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
+      return `
+        <div class="lb-row ${rankClass}">
+          <div class="lb-rank">#${i + 1}</div>
+          <div class="lb-name">${escapeHtml(row.username)}</div>
+          <div class="lb-coins"><img src="coin.png" alt="coin">${row.coins}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  loadLeaderboard();
+  setInterval(loadLeaderboard, 15000);
+
+  const tabSignup = document.getElementById('tabSignup');
+  const tabLogin = document.getElementById('tabLogin');
+  const signupForm = document.getElementById('signupForm');
+  const loginForm = document.getElementById('loginForm');
+
+  tabSignup.addEventListener('click', () => {
+    tabSignup.classList.add('active');
+    tabLogin.classList.remove('active');
+    signupForm.style.display = 'block';
+    loginForm.style.display = 'none';
+  });
+  tabLogin.addEventListener('click', () => {
+    tabLogin.classList.add('active');
+    tabSignup.classList.remove('active');
+    loginForm.style.display = 'block';
+    signupForm.style.display = 'none';
+  });
+
+  let selectedChar = 1;
+  document.querySelectorAll('#su_charSelect .char-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('#su_charSelect .char-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      selectedChar = parseInt(opt.dataset.char, 10);
+    });
+  });
+
+  signupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('su_username').value.trim();
+    const wallet = document.getElementById('su_wallet').value.trim();
+    const password = document.getElementById('su_password').value;
+    const errEl = document.getElementById('signupError');
+    const btn = document.getElementById('signupBtn');
+    errEl.textContent = '';
+
+    if (username.length < 3) {
+      errEl.textContent = 'Username must be at least 3 characters.';
+      return;
+    }
+    if (wallet.length < 20) {
+      errEl.textContent = 'Please enter a valid Solana wallet address.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Creating...';
+
+    const { data, error } = await sb.rpc('signup_user', {
+      p_username: username,
+      p_wallet: wallet,
+      p_password: password,
+      p_character: selectedChar
+    });
+
+    btn.disabled = false;
+    btn.textContent = 'Create Account';
+
+    if (error) {
+      if (error.message && error.message.includes('USERNAME_TAKEN')) {
+        errEl.textContent = 'That username is already taken.';
+      } else {
+        errEl.textContent = 'Something went wrong. Please try again.';
+        console.error(error);
+      }
+      return;
+    }
+
+    const profile = data && data[0];
+    if (profile) {
+      saveSession({ id: profile.id, username: profile.username, character_choice: selectedChar, coins: 0, miles: 0 });
+      showPlayerSection();
+    }
+  });
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('li_username').value.trim();
+    const password = document.getElementById('li_password').value;
+    const errEl = document.getElementById('loginError');
+    const btn = document.getElementById('loginBtn');
+    errEl.textContent = '';
+
+    btn.disabled = true;
+    btn.textContent = 'Logging in...';
+
+    const { data, error } = await sb.rpc('login_user', {
+      p_username: username,
+      p_password: password
+    });
+
+    btn.disabled = false;
+    btn.textContent = 'Log In';
+
+    if (error || !data || data.length === 0) {
+      errEl.textContent = 'Invalid username or password.';
+      return;
+    }
+
+    const profile = data[0];
+    saveSession(profile);
+    showPlayerSection();
+  });
+
+  function saveSession(profile) {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(profile));
+  }
+  function getSession() {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }
+  function clearSession() {
+    localStorage.removeItem(LOCAL_KEY);
+  }
+
+  const charImages = ['char1.png', 'char2.png', 'char3.png', 'char4.png'];
+
+  function showPlayerSection() {
+    const session = getSession();
+    if (!session) return;
+
+    document.getElementById('authSection').style.display = 'none';
+    document.getElementById('playerSection').style.display = 'block';
+    document.getElementById('playerName').textContent = session.username;
+    document.getElementById('playerCoins').textContent = session.coins || 0;
+    document.getElementById('playerMiles').textContent = Math.floor(session.miles || 0);
+
+    const charSelectEl = document.getElementById('play_charSelect');
+    charSelectEl.innerHTML = charImages.map((img, i) => {
+      const n = i + 1;
+      const sel = n === session.character_choice ? 'selected' : '';
+      return `<div class="char-option ${sel}" data-char="${n}"><img src="${img}" alt="Character ${n}"></div>`;
+    }).join('');
+
+    charSelectEl.querySelectorAll('.char-option').forEach(opt => {
+      opt.addEventListener('click', async () => {
+        charSelectEl.querySelectorAll('.char-option').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        const charNum = parseInt(opt.dataset.char, 10);
+        session.character_choice = charNum;
+        saveSession(session);
+        await sb.rpc('update_character', { p_id: session.id, p_character: charNum });
+      });
+    });
+  }
+
+  function showAuthSection() {
+    document.getElementById('authSection').style.display = 'block';
+    document.getElementById('playerSection').style.display = 'none';
+  }
+
+  document.getElementById('logoutLink').addEventListener('click', () => {
+    clearSession();
+    showAuthSection();
+  });
+
+  document.getElementById('playBtn').addEventListener('click', () => {
+    const session = getSession();
+    if (!session) return;
+    window.location.href = `game.html?id=${encodeURIComponent(session.id)}&char=${session.character_choice}`;
+  });
+
+  (function init() {
+    const session = getSession();
+    if (session) {
+      showPlayerSection();
+    } else {
+      showAuthSection();
+    }
+  })();
+</script>
+
+</body>
+</html>

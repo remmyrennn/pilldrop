@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pill Drop</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0d0d12;
+    color: #f0f0f5;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100%;
+  }
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #131318;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 40px rgba(0,0,0,0.6);
+  }
+
+  /* ---------- HEADER ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: #1a1a22;
+    border-bottom: 1px solid #26262f;
+  }
+  header img.logo {
+    height: 40px;
+    width: auto;
+    border-radius: 8px;
+  }
+  header .brand {
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+  }
+  header a.x-link {
+    color: #9fd3ff;
+    text-decoration: none;
+    font-size: 14px;
+    border: 1px solid #2c3b4d;
+    padding: 6px 10px;
+    border-radius: 20px;
+  }
+  header a.x-link:hover { background: #1c2733; }
+
+  /* ---------- BANNER ---------- */
+  .banner-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    overflow: hidden;
+    background: #0a0a0e;
+  }
+  .banner-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* ---------- CA BUTTON ---------- */
+  .ca-section {
+    display: flex;
+    justify-content: center;
+    padding: 14px 16px;
+  }
+  .ca-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #1f1f29;
+    border: 1px solid #34d399;
+    color: #34d399;
+    padding: 10px 18px;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .ca-button:active { transform: scale(0.97); }
+  .ca-button .copy-icon { font-size: 16px; }
+  .ca-toast {
+    text-align: center;
+    font-size: 12px;
+    color: #34d399;
+    height: 16px;
+    margin-top: -6px;
+    margin-bottom: 4px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .ca-toast.show { opacity: 1; }
+
+  /* ---------- SECTIONS ---------- */
+  section {
+    padding: 16px;
+    border-bottom: 1px solid #1f1f29;
+  }
+  h2.section-title {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #9b9bb0;
+    margin: 0 0 12px 0;
+  }
+
+  /* ---------- AUTH ---------- */
+  .auth-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .auth-tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    background: #1a1a22;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #9b9bb0;
+    border: 1px solid #26262f;
+  }
+  .auth-tab.active {
+    background: #2a2a3a;
+    color: #fff;
+    border-color: #4b4bff;
+  }
+  .field {
+    margin-bottom: 10px;
+  }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: #9b9bb0;
+    margin-bottom: 4px;
+  }
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    background: #0e0e14;
+    border: 1px solid #2a2a36;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+  }
+  .field input:focus { outline: none; border-color: #4b4bff; }
+  .auth-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #6b4bff, #ff4bb0);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .auth-btn:active { transform: scale(0.98); }
+  .auth-error {
+    color: #ff6b6b;
+    font-size: 12px;
+    margin-top: 8px;
+    min-height: 14px;
+  }
+
+  /* ---------- LOGGED IN PANEL ---------- */
+  .welcome-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #1a1a22;
+    padding: 12px;
+    border-radius: 10px;
+  }
+  .welcome-panel .who {
+    font-size: 14px;
+  }
+  .welcome-panel .who b { color: #34d399; }
+  .welcome-panel .stats {
+    font-size: 12px;
+    color: #9b9bb0;
+    margin-top: 4px;
+  }
+  .logout-btn {
+    background: #2a2a36;
+    border: none;
+    color: #ff8b8b;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* ---------- CHARACTER SELECT ---------- */
+  .char-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .char-card {
+    background: #1a1a22;
+    border: 2px solid #26262f;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .char-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1/1;
+    object-fit: contain;
+    margin-bottom: 6px;
+  }
+  .char-card.selected {
+    border-color: #4b4bff;
+    background: #20202e;
+  }
+  .char-card .name {
+    font-size: 11px;
+    color: #9b9bb0;
+  }
+
+  /* ---------- PLAY BUTTON ---------- */
+  .play-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #34d399, #4b4bff);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    margin-top: 14px;
+  }
+  .play-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* ---------- LEADERBOARD ---------- */
+  .countdown-bar {
+    text-align: center;
+    background: #1a1a22;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+  .countdown-bar .label {
+    font-size: 11px;
+    color: #9b9bb0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .countdown-bar .time {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffd34b;
+    font-variant-numeric: tabular-nums;
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: #1a1a22;
+    border-radius: 8px;
+    margin-bottom: 6px;
+  }
+  .lb-row.top1 { border: 1px solid #ffd34b; }
+  .lb-row.top2 { border: 1px solid #c9c9d8; }
+  .lb-row.top3 { border: 1px solid #cd8a4b; }
+  .lb-rank {
+    font-weight: 800;
+    width: 28px;
+    color: #9b9bb0;
+  }
+  .lb-row.top1 .lb-rank { color: #ffd34b; }
+  .lb-row.top2 .lb-rank { color: #c9c9d8; }
+  .lb-row.top3 .lb-rank { color: #cd8a4b; }
+  .lb-name {
+    flex: 1;
+    font-size: 14px;
+    padding-left: 8px;
+  }
+  .lb-coins {
+    font-size: 14px;
+    font-weight: 700;
+    color: #34d399;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .lb-coins img { width: 16px; height: 16px; }
+  .lb-empty {
+    text-align: center;
+    color: #6b6b80;
+    font-size: 13px;
+    padding: 12px;
+  }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    font-size: 11px;
+    color: #555566;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <img src="logo.png" alt="Pill Drop logo" class="logo" onerror="this.style.display='none'">
+      <span class="brand">Pill Drop</span>
+    </div>
+    <a class="x-link" href="https://x.com/pilldropfun" target="_blank" rel="noopener">@pilldropfun</a>
+  </header>
+
+  <!-- BANNER -->
+  <div class="banner-wrap">
+    <img src="banner.png" alt="Pill Drop banner" onerror="this.style.opacity='0'">
+  </div>
+
+  <!-- CA BUTTON -->
+  <div class="ca-section">
+    <div style="width:100%; max-width:320px;">
+      <div class="ca-button" id="caButton">
+        <span>CA: Coming Soon</span>
+        <span class="copy-icon">📋</span>
+      </div>
+      <div class="ca-toast" id="caToast">Copied!</div>
+    </div>
+  </div>
+
+  <!-- AUTH SECTION (shown when logged out) -->
+  <section id="authSection">
+    <h2 class="section-title">Account</h2>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tabLogin">Log In</div>
+      <div class="auth-tab" id="tabSignup">Sign Up</div>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="loginUsername" autocomplete="username" placeholder="your username">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button class="auth-btn" id="loginBtn">Log In</button>
+      <div class="auth-error" id="loginError"></div>
+    </div>
+
+    <!-- SIGNUP FORM -->
+    <div id="signupForm" style="display:none;">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="signupUsername" autocomplete="username" placeholder="choose a username">
+      </div>
+      <div class="field">
+        <label>Solana Wallet Address</label>
+        <input type="text" id="signupWallet" placeholder="your SOL wallet address">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="signupPassword" autocomplete="new-password" placeholder="••••••••">
+      </div>
+      <button class="auth-btn" id="signupBtn">Create Account</button>
+      <div class="auth-error" id="signupError"></div>
+    </div>
+  </section>
+
+  <!-- WELCOME PANEL (shown when logged in) -->
+  <section id="welcomeSection" style="display:none;">
+    <div class="welcome-panel">
+      <div>
+        <div class="who">Welcome back, <b id="welcomeName">player</b></div>
+        <div class="stats" id="welcomeStats">0 coins · 0 mi</div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">Log Out</button>
+    </div>
+  </section>
+
+  <!-- CHARACTER SELECT (shown when logged in) -->
+  <section id="characterSection" style="display:none;">
+    <h2 class="section-title">Choose Your Pilot</h2>
+    <div class="char-grid" id="charGrid">
+      <div class="char-card" data-char="1">
+        <img src="char1.png" onerror="this.style.opacity='0.2'">
+        <div class="name">Pilot 1</div>
+      </div>
+      <div class="char-card" data-char="2">
+        <img src="char2.png" onerror="this.style.opacity='0.2'">
+        <div class="name">Pilot 2</div>
+      </div>
+      <div class="char-card" data-char="3">
+        <img src="char3.png" onerror="this.style.opacity='0.2'">
+        <div class="name">Pilot 3</div>
+      </div>
+      <div class="char-card" data-char="4">
+        <img src="char4.png" onerror="this.style.opacity='0.2'">
+        <div class="name">Pilot 4</div>
+      </div>
+    </div>
+    <button class="play-btn" id="playBtn">▶ PLAY</button>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section>
+    <h2 class="section-title">Leaderboard</h2>
+    <div class="countdown-bar">
+      <div class="label">Next Top 3 Payout In</div>
+      <div class="time" id="countdownTime">--:--:--</div>
+    </div>
+    <div id="leaderboardList">
+      <div class="lb-empty">Loading leaderboard...</div>
+    </div>
+  </section>
+
+  <footer>
+    Pill Drop &copy; 2026 &middot; Top 3 holders by coins earn SOL / $PILL every hour
+  </footer>
+
+</div>
+
+<script>
+  // ============================================================
+  // SUPABASE SETUP
+  // ============================================================
+  const SUPABASE_URL = 'https://qjjyblckjvgrqpbmdqri.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqanlibGNranZncnFwYm1kcXJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MjAwODEsImV4cCI6MjA5ODM5NjA4MX0.63rAui5uAhwgpZiT1ykoyI6UawLRh2omPgkEpzNq7H8';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // ============================================================
+  // LOCAL SESSION (keeps user logged in on this device)
+  // ============================================================
+  const SESSION_KEY = 'pilldrop_session';
+
+  function saveSession(profile) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+  }
+  function loadSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function clearSession() {
+    localStorage.removeItem(SESSION_KEY);
+  }
+
+  let currentProfile = loadSession(); // { id, username, character_choice, coins, miles }
+
+  // ============================================================
+  // CA COPY BUTTON
+  // ============================================================
+  const caButton = document.getElementById('caButton');
+  const caToast = document.getElementById('caToast');
+  caButton.addEventListener('click', function () {
+    const textToCopy = 'Coming Soon';
+    navigator.clipboard.writeText(textToCopy).then(function () {
+      caToast.classList.add('show');
+      setTimeout(function () { caToast.classList.remove('show'); }, 1500);
+    }).catch(function () {
+      // Fallback for older browsers
+      const tmp = document.createElement('textarea');
+      tmp.value = textToCopy;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand('copy');
+      document.body.removeChild(tmp);
+      caToast.classList.add('show');
+      setTimeout(function () { caToast.classList.remove('show'); }, 1500);
+    });
+  });
+
+  // ============================================================
+  // AUTH TAB SWITCHING
+  // ============================================================
+  const tabLogin = document.getElementById('tabLogin');
+  const tabSignup = document.getElementById('tabSignup');
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+
+  tabLogin.addEventListener('click', function () {
+    tabLogin.classList.add('active');
+    tabSignup.classList.remove('active');
+    loginForm.style.display = 'block';
+    signupForm.style.display = 'none';
+  });
+  tabSignup.addEventListener('click', function () {
+    tabSignup.classList.add('active');
+    tabLogin.classList.remove('active');
+    signupForm.style.display = 'block';
+    loginForm.style.display = 'none';
+  });
+
+  // ============================================================
+  // SIGNUP
+  // ============================================================
+  document.getElementById('signupBtn').addEventListener('click', async function () {
+    const username = document.getElementById('signupUsername').value.trim();
+    const wallet = document.getElementById('signupWallet').value.trim();
+    const password = document.getElementById('signupPassword').value;
+    const errorEl = document.getElementById('signupError');
+    errorEl.textContent = '';
+
+    if (!username || !wallet || !password) {
+      errorEl.textContent = 'Please fill in all fields.';
+      return;
+    }
+    if (password.length < 6) {
+      errorEl.textContent = 'Password must be at least 6 characters.';
+      return;
+    }
+
+    const { data, error } = await sb.rpc('signup_user', {
+      p_username: username,
+      p_wallet: wallet,
+      p_password: password,
+      p_character: 1
+    });
+
+    if (error) {
+      if (error.message && error.message.includes('USERNAME_TAKEN')) {
+        errorEl.textContent = 'That username is already taken.';
+      } else {
+        errorEl.textContent = 'Sign up failed. Try again.';
+        console.error(error);
+      }
+      return;
+    }
+
+    // Auto-login after signup
+    const profile = {
+      id: data[0].id,
+      username: data[0].username,
+      character_choice: 1,
+      coins: 0,
+      miles: 0
+    };
+    currentProfile = profile;
+    saveSession(profile);
+    renderAuthState();
+    loadLeaderboard();
+  });
+
+  // ============================================================
+  // LOGIN
+  // ============================================================
+  document.getElementById('loginBtn').addEventListener('click', async function () {
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errorEl = document.getElementById('loginError');
+    errorEl.textContent = '';
+
+    if (!username || !password) {
+      errorEl.textContent = 'Please fill in all fields.';
+      return;
+    }
+
+    const { data, error } = await sb.rpc('login_user', {
+      p_username: username,
+      p_password: password
+    });
+
+    if (error || !data || data.length === 0) {
+      errorEl.textContent = 'Invalid username or password.';
+      return;
+    }
+
+    const profile = {
+      id: data[0].id,
+      username: data[0].username,
+      character_choice: data[0].character_choice,
+      coins: data[0].coins,
+      miles: data[0].miles
+    };
+    currentProfile = profile;
+    saveSession(profile);
+    renderAuthState();
+    loadLeaderboard();
+  });
+
+  // ============================================================
+  // LOGOUT
+  // ============================================================
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    currentProfile = null;
+    clearSession();
+    renderAuthState();
+  });
+
+  // ============================================================
+  // RENDER AUTH STATE
+  // ============================================================
+  function renderAuthState() {
+    const authSection = document.getElementById('authSection');
+    const welcomeSection = document.getElementById('welcomeSection');
+    const characterSection = document.getElementById('characterSection');
+
+    if (currentProfile) {
+      authSection.style.display = 'none';
+      welcomeSection.style.display = 'block';
+      characterSection.style.display = 'block';
+      document.getElementById('welcomeName').textContent = currentProfile.username;
+      document.getElementById('welcomeStats').textContent =
+        (currentProfile.coins || 0) + ' coins · ' + (Math.round((currentProfile.miles || 0) * 10) / 10) + ' mi';
+      highlightSelectedCharacter(currentProfile.character_choice || 1);
+    } else {
+      authSection.style.display = 'block';
+      welcomeSection.style.display = 'none';
+      characterSection.style.display = 'none';
+    }
+  }
+
+  // ============================================================
+  // CHARACTER SELECT
+  // ============================================================
+  function highlightSelectedCharacter(charNum) {
+    document.querySelectorAll('.char-card').forEach(function (card) {
+      card.classList.toggle('selected', parseInt(card.dataset.char) === parseInt(charNum));
+    });
+  }
+
+  document.getElementById('charGrid').addEventListener('click', async function (e) {
+    const card = e.target.closest('.char-card');
+    if (!card || !currentProfile) return;
+    const charNum = parseInt(card.dataset.char);
+    highlightSelectedCharacter(charNum);
+    currentProfile.character_choice = charNum;
+    saveSession(currentProfile);
+
+    await sb.rpc('update_character', {
+      p_id: currentProfile.id,
+      p_character: charNum
+    });
+  });
+
+  // ============================================================
+  // PLAY BUTTON -> hands off to game.html with profile id in URL
+  // ============================================================
+  document.getElementById('playBtn').addEventListener('click', function () {
+    if (!currentProfile) return;
+    const params = new URLSearchParams({
+      pid: currentProfile.id,
+      username: currentProfile.username,
+      character: currentProfile.character_choice || 1
+    });
+    window.location.href = 'game.html?' + params.toString();
+  });
+
+  // ============================================================
+  // LEADERBOARD
+  // ============================================================
+  async function loadLeaderboard() {
+    const listEl = document.getElementById('leaderboardList');
+    const { data, error } = await sb
+      .from('leaderboard_public')
+      .select('username, coins, miles')
+      .order('coins', { ascending: false })
+      .limit(10);
+
+    if (error || !data || data.length === 0) {
+      listEl.innerHTML = '<div class="lb-empty">No players yet. Be the first!</div>';
+      return;
+    }
+
+    listEl.innerHTML = data.map(function (row, idx) {
+      const rank = idx + 1;
+      const topClass = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
+      return (
+        '<div class="lb-row ' + topClass + '">' +
+          '<div class="lb-rank">#' + rank + '</div>' +
+          '<div class="lb-name">' + escapeHtml(row.username) + '</div>' +
+          '<div class="lb-coins"><img src="coin.png" onerror="this.style.display=\'none\'">' + row.coins + '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ============================================================
+  // HOURLY COUNTDOWN (resets on the clock, e.g. counts down to :00)
+  // ============================================================
+  function updateCountdown() {
+    const now = new Date();
+    const next = new Date(now);
+    next.setMinutes(0, 0, 0);
+    next.setHours(now.getHours() + 1);
+
+    const diff = next - now;
+    const hours = Math.floor(diff / 3600000);
+    const minutes = Math.floor((diff % 3600000) / 60000);
+    const seconds = Math.floor((diff % 60000) / 1000);
+
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    document.getElementById('countdownTime').textContent =
+      pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
+  }
+  setInterval(updateCountdown, 1000);
+  updateCountdown();
+
+  // ============================================================
+  // REFRESH LEADERBOARD PERIODICALLY
+  // ============================================================
+  setInterval(loadLeaderboard, 15000);
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  renderAuthState();
+  loadLeaderboard();
+</script>
+
+</body>
+</html>

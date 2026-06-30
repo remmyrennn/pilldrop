@@ -1,0 +1,42 @@
+PILL DROP — ASSET FILENAME REFERENCE
+=====================================
+Place all files in the same root folder as index.html unless noted.
+
+BRANDING
+--------
+logo.png            - site logo (header)
+banner.png           - homepage hero banner
+
+CHARACTERS (selectable, visual skins only — same stats)
+---------------------------------------------------------
+char1.png
+char2.png
+char3.png
+char4.png
+
+GAMEPLAY
+--------
+coin.png             - collectible coin
+green.png            - power-up: extra life (common rarity)
+red.png              - power-up: 10s invincibility / transparency through obstacles
+gold.png             - power-up: coin magnet
+obstacle1.png         - obstacle type 1
+obstacle2.png         - obstacle type 2
+obstacle3.png         - obstacle type 3 (add more as needed, same naming pattern)
+background1.png       - scrolling background (existing)
+background2.png       - scrolling background (existing)
+player.png            - default player sprite (existing, can be replaced by char1-4)
+
+AUDIO
+-----
+music_bg.mp3          - looping background music
+sfx_coin.mp3          - coin collect sound
+sfx_powerup.mp3       - power-up collected sound
+sfx_hit.mp3           - hit obstacle / lose life sound
+sfx_gameover.mp3      - game over sound
+
+NOTES
+-----
+- If your real filenames differ, just say "rename X to Y" and I'll update the code.
+- All gameplay images should ideally be transparent PNGs sized consistently
+  (let me know actual pixel dimensions once you have them, so I can scale correctly).
