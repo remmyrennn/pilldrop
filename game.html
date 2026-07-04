@@ -3,572 +3,1378 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Pill Drop</title>
+<title>Pill Drop - Game</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  * { box-sizing: border-box; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
-    margin: 0;
-    padding: 0;
+    width: 100%;
+    height: 100%;
     background: #0a0a12;
-    color: #fff;
+    overflow: hidden;
+    touch-action: none;
     font-family: 'Segoe UI', Arial, sans-serif;
-    min-height: 100%;
   }
-  a { color: inherit; }
 
-  #app {
-    max-width: 480px;
-    margin: 0 auto;
-    min-height: 100vh;
-    background: #0e0e18;
-    display: flex;
-    flex-direction: column;
+  #gameContainer {
     position: relative;
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    margin: 0 auto;
+    background: #000;
+    overflow: hidden;
+    touch-action: none;
   }
 
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 16px;
-    background: #131320;
-    position: sticky;
-    top: 0;
-    z-index: 20;
+  canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    background: #87ceeb;
+    touch-action: none;
   }
-  header img.logo { height: 40px; }
-  header .x-link {
+
+  #hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    padding: 16px 20px;
+    z-index: 5;
+  }
+
+  #hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  #hud-lives {
+    display: flex;
+    gap: 8px;
+    background: rgba(0,0,0,0.6);
+    padding: 8px 14px;
+    border-radius: 14px;
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  #hud-lives .life-icon {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #hud-lives .life-icon.lost {
+    opacity: 0.15;
+    transform: scale(0.6) rotate(-20deg);
+  }
+  #hud-lives .life-icon.gained {
+    animation: lifeGain 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes lifeGain {
+    0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  #hud-stats {
+    display: flex;
+    gap: 18px;
+    background: rgba(0,0,0,0.6);
+    padding: 8px 16px;
+    border-radius: 14px;
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  #hud-stats .stat {
     display: flex;
     align-items: center;
     gap: 6px;
-    text-decoration: none;
-    font-size: 14px;
-    background: #1d1d2e;
-    padding: 8px 12px;
-    border-radius: 20px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
   }
-  header .x-link svg { width: 16px; height: 16px; fill: #fff; }
-
-  .banner-wrap {
-    width: 100%;
-    aspect-ratio: 16 / 7;
-    overflow: hidden;
-    background: linear-gradient(135deg,#7b2ff7,#f107a3);
+  #hud-stats .stat img {
+    width: 20px;
+    height: 20px;
   }
-  .banner-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #hud-stats .stat .label {
+    font-weight: 400;
+    color: #99aabb;
+    font-size: 11px;
+    margin-left: 2px;
+  }
 
-  .ca-row { display: flex; justify-content: center; padding: 14px 16px; }
-  .ca-button {
+  #hud-speed {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.75);
+    padding: 8px 22px;
+    border-radius: 24px;
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(136, 221, 255, 0.15);
+    pointer-events: none;
     display: flex;
     align-items: center;
-    gap: 10px;
-    background: #1d1d2e;
-    border: 1px solid #3a3a55;
-    border-radius: 30px;
-    padding: 10px 18px;
-    font-size: 14px;
-    cursor: pointer;
-    color: #aaa;
-    transition: background 0.2s;
+    gap: 12px;
+    min-width: 160px;
+    justify-content: center;
   }
-  .ca-button:hover { background: #25253a; }
-  .ca-button .copy-icon { width: 16px; height: 16px; opacity: 0.7; }
-  .ca-button.copied { color: #4ade80; border-color: #4ade80; }
-
-  .section-title {
-    font-size: 18px;
-    font-weight: 700;
-    padding: 0 16px;
-    margin: 18px 0 10px;
-    letter-spacing: 0.5px;
-  }
-
-  .leaderboard-box {
-    margin: 0 16px;
-    background: #131320;
-    border-radius: 16px;
-    padding: 14px;
-    border: 1px solid #232336;
-  }
-  .countdown {
-    text-align: center;
-    font-size: 13px;
-    color: #f59e0b;
-    margin-bottom: 10px;
+  #hud-speed .speed-label {
+    color: #88ddff;
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.7;
   }
-  .countdown span { font-variant-numeric: tabular-nums; }
-  .lb-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 8px;
-    border-radius: 10px;
-    margin-bottom: 6px;
-  }
-  .lb-row.top1 { background: linear-gradient(90deg,#3a2c00,#1d1d2e); }
-  .lb-row.top2 { background: linear-gradient(90deg,#2a2a2a,#1d1d2e); }
-  .lb-row.top3 { background: linear-gradient(90deg,#3a1f00,#1d1d2e); }
-  .lb-rank { width: 26px; font-weight: 700; color: #888; }
-  .lb-row.top1 .lb-rank { color: #ffd700; }
-  .lb-row.top2 .lb-rank { color: #c0c0c0; }
-  .lb-row.top3 .lb-rank { color: #cd7f32; }
-  .lb-name {
-    flex: 1;
-    font-size: 14px;
-    padding-left: 6px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .lb-coins { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: #fbbf24; }
-  .lb-coins img { width: 16px; height: 16px; }
-  .lb-empty { text-align: center; color: #555; padding: 20px 0; font-size: 13px; }
-
-  .auth-box {
-    margin: 16px;
-    background: #131320;
-    border-radius: 16px;
-    padding: 18px;
-    border: 1px solid #232336;
-  }
-  .auth-tabs {
-    display: flex;
-    margin-bottom: 14px;
-    background: #0e0e18;
-    border-radius: 10px;
-    padding: 4px;
-  }
-  .auth-tab { flex: 1; text-align: center; padding: 8px 0; font-size: 13px; border-radius: 8px; cursor: pointer; color: #888; }
-  .auth-tab.active { background: #7b2ff7; color: #fff; font-weight: 600; }
-  .field { margin-bottom: 10px; }
-  .field label { display: block; font-size: 12px; color: #999; margin-bottom: 4px; }
-  .field input {
-    width: 100%;
-    padding: 11px 12px;
-    border-radius: 8px;
-    border: 1px solid #2c2c44;
-    background: #0e0e18;
-    color: #fff;
-    font-size: 14px;
-  }
-  .field input:focus { outline: none; border-color: #7b2ff7; }
-
-  .char-select { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-  .char-option { border: 2px solid #2c2c44; border-radius: 10px; padding: 6px; cursor: pointer; background: #0e0e18; text-align: center; }
-  .char-option img { width: 100%; aspect-ratio: 1; object-fit: contain; }
-  .char-option.selected { border-color: #7b2ff7; background: #1d1430; }
-
-  .submit-btn {
-    width: 100%;
-    padding: 13px 0;
-    border-radius: 10px;
-    border: none;
-    background: linear-gradient(90deg,#7b2ff7,#f107a3);
-    color: #fff;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 4px;
-  }
-  .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-  .form-error { color: #f87171; font-size: 12px; margin-top: 8px; text-align: center; }
-
-  .welcome-box {
-    margin: 16px;
-    background: #131320;
-    border-radius: 16px;
-    padding: 18px;
-    border: 1px solid #232336;
-    text-align: center;
-  }
-  .welcome-box .greet { font-size: 16px; margin-bottom: 4px; }
-  .welcome-box .greet b { color: #f107a3; }
-  .welcome-box .stats { display: flex; justify-content: center; gap: 24px; margin: 12px 0; }
-  .welcome-box .stat { text-align: center; }
-  .welcome-box .stat .val { font-size: 18px; font-weight: 700; color: #fbbf24; }
-  .welcome-box .stat .lbl { font-size: 11px; color: #888; }
-  .play-btn {
-    width: 100%;
-    padding: 16px 0;
-    border-radius: 12px;
-    border: none;
-    background: linear-gradient(90deg,#22c55e,#16a34a);
+  #hud-speed .speed-value {
     color: #fff;
     font-size: 18px;
     font-weight: 800;
-    cursor: pointer;
-    margin-top: 10px;
-    letter-spacing: 1px;
+    min-width: 32px;
+    text-align: center;
   }
-  .logout-link { display: block; text-align: center; margin-top: 10px; font-size: 12px; color: #777; cursor: pointer; text-decoration: underline; }
+  #hud-speed .speed-bar-wrap {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    min-width: 50px;
+  }
+  #hud-speed .speed-bar-wrap .fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+  #hud-speed .speed-bar-wrap .fill.slow { background: #4ade80; }
+  #hud-speed .speed-bar-wrap .fill.medium { background: #fbbf24; }
+  #hud-speed .speed-bar-wrap .fill.fast { background: #f87171; }
 
-  footer { text-align: center; color: #555; font-size: 11px; padding: 24px 16px; margin-top: auto; }
+  #hud-powerups {
+    position: absolute;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 6;
+    align-items: center;
+  }
+  .powerup-indicator {
+    background: rgba(0,0,0,0.85);
+    padding: 5px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    animation: floatPulse 1.2s ease-in-out infinite;
+    white-space: nowrap;
+  }
+  .powerup-indicator img { width: 18px; height: 18px; }
+  .powerup-indicator .name { font-size: 11px; font-weight: 600; opacity: 0.8; }
+  .powerup-indicator .timer { font-size: 14px; font-weight: 800; min-width: 28px; }
+  .powerup-indicator.red { border-color: #ff4444; color: #ff6666; box-shadow: 0 0 20px rgba(255,68,68,0.2); }
+  .powerup-indicator.gold { border-color: #ffd700; color: #ffd700; box-shadow: 0 0 20px rgba(255,215,0,0.2); }
+  .powerup-indicator.green { border-color: #44ff88; color: #44ff88; box-shadow: 0 0 20px rgba(68,255,136,0.2); }
+
+  @keyframes floatPulse {
+    0%, 100% { transform: translateY(0); opacity: 1; }
+    50% { transform: translateY(-2px); opacity: 0.85; }
+  }
+
+  #gameOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(12px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    pointer-events: auto;
+    z-index: 10;
+    animation: fadeIn 0.5s ease;
+  }
+  #gameOverlay.active { display: flex; }
+
+  @keyframes fadeIn {
+    0% { opacity: 0; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  #gameOverlay .title {
+    font-size: 38px;
+    font-weight: 900;
+    color: #ff4444;
+    text-shadow: 0 0 60px rgba(255,68,68,0.3);
+    margin-bottom: 4px;
+    animation: titleShake 0.6s ease;
+  }
+  @keyframes titleShake {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-3deg); }
+    75% { transform: rotate(3deg); }
+  }
+
+  #gameOverlay .subtitle {
+    color: #99aabb;
+    font-size: 15px;
+    margin-bottom: 24px;
+  }
+
+  #gameOverlay .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+    max-width: 340px;
+    margin-bottom: 28px;
+  }
+  #gameOverlay .summary-item {
+    background: rgba(255,255,255,0.05);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: all 0.3s;
+  }
+  #gameOverlay .summary-item .value {
+    font-size: 28px;
+    font-weight: 800;
+    color: #fbbf24;
+  }
+  #gameOverlay .summary-item .label {
+    font-size: 11px;
+    color: #99aabb;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+  #gameOverlay .summary-item.highlight {
+    border-color: #fbbf24;
+    background: rgba(251,191,36,0.08);
+    animation: glowPulse 1.5s ease-in-out infinite;
+  }
+  #gameOverlay .summary-item.highlight .value { color: #ffd700; }
+
+  @keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 20px rgba(251,191,36,0.05); }
+    50% { box-shadow: 0 0 40px rgba(251,191,36,0.15); }
+  }
+
+  #gameOverlay .high-score-text {
+    color: #44ff88;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    animation: scorePulse 0.8s ease-in-out infinite;
+  }
+  @keyframes scorePulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.05); opacity: 0.8; }
+  }
+
+  #gameOverlay .btn-group {
+    display: flex;
+    gap: 14px;
+    width: 100%;
+    max-width: 340px;
+  }
+  #gameOverlay .btn-group button {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    pointer-events: auto;
+  }
+  #gameOverlay .btn-group button:active { transform: scale(0.95); }
+  #gameOverlay .btn-retry {
+    background: linear-gradient(135deg, #7b2ff7, #f107a3);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(123,47,247,0.3);
+  }
+  #gameOverlay .btn-retry:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(123,47,247,0.4); }
+  #gameOverlay .btn-home {
+    background: #1a1a2e;
+    color: #99aabb;
+    border: 1px solid #2a2a44;
+  }
+  #gameOverlay .btn-home:hover { background: #22223a; }
+
+  #loadingScreen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #0a0a12;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  #loadingScreen .spinner {
+    width: 56px;
+    height: 56px;
+    border: 4px solid #1a1a2e;
+    border-top-color: #7b2ff7;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 20px;
+  }
+  #loadingScreen .logo-load {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    object-fit: contain;
+  }
+  #loadingScreen p {
+    color: #99aabb;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  #loadingScreen .progress {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #555577;
+    font-weight: 400;
+  }
+  #loadingScreen .progress-bar {
+    width: 200px;
+    height: 4px;
+    background: #1a1a2e;
+    border-radius: 4px;
+    margin-top: 12px;
+    overflow: hidden;
+  }
+  #loadingScreen .progress-bar .fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7b2ff7, #f107a3);
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 480px) {
+    #hud { padding: 12px 14px; }
+    #hud-stats .stat { font-size: 14px; }
+    #hud-stats .stat img { width: 16px; height: 16px; }
+    #hud-lives .life-icon { width: 22px; height: 22px; }
+    #gameOverlay .title { font-size: 30px; }
+    #gameOverlay .summary-item .value { font-size: 22px; }
+    #gameOverlay .summary-grid { gap: 10px; }
+    #gameOverlay .summary-item { padding: 12px; }
+    #hud-speed { font-size: 12px; padding: 6px 14px; bottom: 16px; min-width: 120px; }
+    #hud-speed .speed-value { font-size: 15px; min-width: 24px; }
+    #hud-powerups { top: 70px; }
+    .powerup-indicator { font-size: 11px; padding: 4px 12px; }
+    .powerup-indicator .name { font-size: 10px; }
+    .powerup-indicator .timer { font-size: 12px; min-width: 22px; }
+  }
 </style>
 </head>
 <body>
 
-<div id="app">
+<div id="gameContainer">
+  <canvas id="gameCanvas"></canvas>
 
-  <header>
-    <img class="logo" src="logo.png" alt="Pill Drop Logo">
-    <a class="x-link" href="https://x.com/pilldropfun" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-      @pilldropfun
-    </a>
-  </header>
-
-  <div class="banner-wrap">
-    <img src="banner.png" alt="Pill Drop Banner">
+  <div id="loadingScreen">
+    <img src="logo.png" class="logo-load" onerror="this.style.display='none'">
+    <div class="spinner"></div>
+    <p>Loading Pill Drop...</p>
+    <div class="progress" id="loadProgress">0 / 13 assets</div>
+    <div class="progress-bar"><div class="fill" id="loadBarFill"></div></div>
   </div>
 
-  <div class="ca-row">
-    <div class="ca-button" id="caButton">
-      <span id="caText">CA: Coming Soon</span>
-      <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-      </svg>
-    </div>
-  </div>
-
-  <div class="section-title">🏆 Leaderboard</div>
-  <div class="leaderboard-box">
-    <div class="countdown">Next payout in <span id="countdownTimer">--:--</span></div>
-    <div id="leaderboardList">
-      <div class="lb-empty">Loading...</div>
-    </div>
-  </div>
-
-  <div id="authSection">
-    <div class="section-title">Join the Drop</div>
-    <div class="auth-box">
-      <div class="auth-tabs">
-        <div class="auth-tab active" data-tab="signup" id="tabSignup">Create Account</div>
-        <div class="auth-tab" data-tab="login" id="tabLogin">Log In</div>
-      </div>
-
-      <form id="signupForm">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="su_username" maxlength="20" required autocomplete="off">
-        </div>
-        <div class="field">
-          <label>Solana Wallet Address</label>
-          <input type="text" id="su_wallet" required autocomplete="off">
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="su_password" required minlength="6">
-        </div>
-        <div class="field">
-          <label>Choose Your Character</label>
-          <div class="char-select" id="su_charSelect">
-            <div class="char-option selected" data-char="1"><img src="char1.png" alt="Character 1"></div>
-            <div class="char-option" data-char="2"><img src="char2.png" alt="Character 2"></div>
-            <div class="char-option" data-char="3"><img src="char3.png" alt="Character 3"></div>
-            <div class="char-option" data-char="4"><img src="char4.png" alt="Character 4"></div>
-          </div>
-        </div>
-        <button type="submit" class="submit-btn" id="signupBtn">Create Account</button>
-        <div class="form-error" id="signupError"></div>
-      </form>
-
-      <form id="loginForm" style="display:none;">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="li_username" required autocomplete="off">
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="li_password" required>
-        </div>
-        <button type="submit" class="submit-btn" id="loginBtn">Log In</button>
-        <div class="form-error" id="loginError"></div>
-      </form>
-    </div>
-  </div>
-
-  <div id="playerSection" style="display:none;">
-    <div class="section-title">Your Stats</div>
-    <div class="welcome-box">
-      <div class="greet">Welcome back, <b id="playerName">player</b></div>
-      <div class="stats">
+  <div id="hud" style="display:none;">
+    <div id="hud-top">
+      <div id="hud-lives"></div>
+      <div id="hud-stats">
         <div class="stat">
-          <div class="val" id="playerCoins">0</div>
-          <div class="lbl">COINS</div>
+          <img src="coin.png" onerror="this.style.display='none'" id="coinIcon">
+          <span id="hudCoins">0</span>
+          <span class="label">coins</span>
         </div>
         <div class="stat">
-          <div class="val" id="playerMiles">0</div>
-          <div class="lbl">MILES</div>
+          <span id="hudMiles">0</span>
+          <span class="label">mi</span>
         </div>
       </div>
-      <div class="char-select" id="play_charSelect"></div>
-      <button class="play-btn" id="playBtn">▶ PLAY</button>
-      <div class="logout-link" id="logoutLink">Log out</div>
+    </div>
+    <div id="hud-powerups"></div>
+    <div id="hud-speed">
+      <span class="speed-label">Speed</span>
+      <span class="speed-value" id="hudSpeedVal">3.0</span>
+      <div class="speed-bar-wrap">
+        <div class="fill slow" id="speedBarFill"></div>
+      </div>
     </div>
   </div>
 
-  <footer>
-    Pill Drop &copy; 2026 &middot; Not financial advice. Play for fun.
-  </footer>
-
+  <div id="gameOverlay">
+    <div class="title">💥 GAME OVER</div>
+    <div class="subtitle">Better luck next time, pilot!</div>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="value" id="finalCoins">0</div>
+        <div class="label">🪙 Coins Earned</div>
+      </div>
+      <div class="summary-item">
+        <div class="value" id="finalMiles">0</div>
+        <div class="label">📏 Miles Flown</div>
+      </div>
+      <div class="summary-item highlight">
+        <div class="value" id="finalHighScore">0</div>
+        <div class="label">🏆 High Score (Coins)</div>
+      </div>
+      <div class="summary-item">
+        <div class="value" id="finalTotalCoins">0</div>
+        <div class="label">💰 Total Coins</div>
+      </div>
+    </div>
+    <div id="highScoreMsg" class="high-score-text" style="display:none;">🎉 NEW HIGH SCORE!</div>
+    <div class="btn-group">
+      <button class="btn-retry" id="retryBtn">🔄 Try Again</button>
+      <button class="btn-home" id="homeBtn">🏠 Home</button>
+    </div>
+  </div>
 </div>
 
 <script>
-  const SUPABASE_URL = 'https://qjjyblckjvgrqpbmdqri.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqanlibGNranZncnFwYm1kcXJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MjAwODEsImV4cCI6MjA5ODM5NjA4MX0.63rAui5uAhwgpZiT1ykoyI6UawLRh2omPgkEpzNq7H8';
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// ============================================================
+// SUPABASE SETUP
+// ============================================================
+const SUPABASE_URL = 'https://qjjyblckjvgrqpbmdqri.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqanlibGNranZncnFwYm1kcXJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MjAwODEsImV4cCI6MjA5ODM5NjA4MX0.63rAui5uAhwgpZiT1ykoyI6UawLRh2omPgkEpzNq7H8';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  const LOCAL_KEY = 'pilldrop_session';
+// ============================================================
+// GET URL PARAMS
+// ============================================================
+const urlParams = new URLSearchParams(window.location.search);
+const PLAYER_ID = urlParams.get('pid');
+const PLAYER_USERNAME = urlParams.get('username') || 'Pilot';
+const SELECTED_CHAR = parseInt(urlParams.get('character')) || 1;
 
-  const caButton = document.getElementById('caButton');
-  const caText = document.getElementById('caText');
-  caButton.addEventListener('click', () => {
-    const textToCopy = 'Coming Soon';
-    navigator.clipboard.writeText(textToCopy).then(() => {
-      caText.textContent = 'Copied!';
-      caButton.classList.add('copied');
-      setTimeout(() => {
-        caText.textContent = 'CA: Coming Soon';
-        caButton.classList.remove('copied');
-      }, 1500);
-    }).catch(() => {
-      const tmp = document.createElement('textarea');
-      tmp.value = textToCopy;
-      document.body.appendChild(tmp);
-      tmp.select();
-      document.execCommand('copy');
-      document.body.removeChild(tmp);
-      caText.textContent = 'Copied!';
-      setTimeout(() => { caText.textContent = 'CA: Coming Soon'; }, 1500);
-    });
-  });
+if (!PLAYER_ID) {
+  window.location.href = 'index.html';
+}
 
-  function updateCountdown() {
-    const now = new Date();
-    const next = new Date(now);
-    next.setMinutes(60, 0, 0);
-    if (next <= now) next.setHours(next.getHours() + 1);
-    const diff = next - now;
-    const mins = Math.floor(diff / 60000);
-    const secs = Math.floor((diff % 60000) / 1000);
-    document.getElementById('countdownTimer').textContent =
-      String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+// ============================================================
+// DOM REFS
+// ============================================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const loadingScreen = document.getElementById('loadingScreen');
+const loadProgress = document.getElementById('loadProgress');
+const loadBarFill = document.getElementById('loadBarFill');
+const hud = document.getElementById('hud');
+const hudLives = document.getElementById('hud-lives');
+const hudCoins = document.getElementById('hudCoins');
+const hudMiles = document.getElementById('hudMiles');
+const hudSpeedVal = document.getElementById('hudSpeedVal');
+const speedBarFill = document.getElementById('speedBarFill');
+const hudPowerups = document.getElementById('hud-powerups');
+const gameOverlay = document.getElementById('gameOverlay');
+const finalCoins = document.getElementById('finalCoins');
+const finalMiles = document.getElementById('finalMiles');
+const finalHighScore = document.getElementById('finalHighScore');
+const finalTotalCoins = document.getElementById('finalTotalCoins');
+const highScoreMsg = document.getElementById('highScoreMsg');
+const retryBtn = document.getElementById('retryBtn');
+const homeBtn = document.getElementById('homeBtn');
+
+// ============================================================
+// CANVAS SETUP
+// ============================================================
+let W, H;
+let scale = 1;
+
+function resizeCanvas() {
+  const container = document.getElementById('gameContainer');
+  const rect = container.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  
+  W = canvas.width;
+  H = canvas.height;
+  scale = Math.min(W, H) / 700;
+  
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+}
+
+resizeCanvas();
+window.addEventListener('resize', () => {
+  resizeCanvas();
+});
+
+// ============================================================
+// ASSET LOADING
+// ============================================================
+const ASSET_NAMES = [
+  'background1', 'background2', 'player', 'char1', 'char2', 'char3', 'char4',
+  'coin', 'green', 'red', 'gold', 'obstacle1', 'obstacle2', 'obstacle3'
+];
+
+const ASSETS = {};
+let assetsLoaded = 0;
+const totalAssets = ASSET_NAMES.length;
+
+function createFallbackImage(color, text) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const cx = c.getContext('2d');
+  cx.fillStyle = color;
+  cx.fillRect(0, 0, 64, 64);
+  cx.fillStyle = '#ffffff';
+  cx.font = 'bold 24px Arial';
+  cx.textAlign = 'center';
+  cx.textBaseline = 'middle';
+  cx.fillText(text || '?', 32, 32);
+  const img = new Image();
+  img.src = c.toDataURL();
+  return img;
+}
+
+const FALLBACK_COLORS = {
+  'background1': '#6ec3e8',
+  'background2': '#4da6d1',
+  'player': '#7b2ff7',
+  'char1': '#ff6b6b',
+  'char2': '#4ecdc4',
+  'char3': '#ffe66d',
+  'char4': '#a8e6cf',
+  'coin': '#ffd700',
+  'green': '#44ff88',
+  'red': '#ff4444',
+  'gold': '#ffd700',
+  'obstacle1': '#ff6b6b',
+  'obstacle2': '#ff9f43',
+  'obstacle3': '#ee5a24'
+};
+
+function loadAssets() {
+  let loaded = 0;
+  
+  for (const name of ASSET_NAMES) {
+    const img = new Image();
+    const src = name + '.png';
+    
+    img.onload = function() {
+      loaded++;
+      ASSETS[name] = this;
+      updateProgress(loaded);
+    };
+    
+    img.onerror = function() {
+      console.warn('Failed to load:', src, 'using fallback');
+      const color = FALLBACK_COLORS[name] || '#888888';
+      const fallbackImg = createFallbackImage(color, name.charAt(0).toUpperCase() + name.slice(-1));
+      ASSETS[name] = fallbackImg;
+      loaded++;
+      updateProgress(loaded);
+    };
+    
+    img.src = src;
   }
-  setInterval(updateCountdown, 1000);
-  updateCountdown();
+}
 
-  async function loadLeaderboard() {
-    const listEl = document.getElementById('leaderboardList');
-    const { data, error } = await sb
-      .from('leaderboard_public')
-      .select('*')
-      .order('coins', { ascending: false })
-      .limit(10);
-
-    if (error) {
-      listEl.innerHTML = '<div class="lb-empty">Could not load leaderboard.</div>';
-      console.error(error);
-      return;
-    }
-    if (!data || data.length === 0) {
-      listEl.innerHTML = '<div class="lb-empty">No players yet. Be the first!</div>';
-      return;
-    }
-    listEl.innerHTML = data.map((row, i) => {
-      const rankClass = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
-      return `
-        <div class="lb-row ${rankClass}">
-          <div class="lb-rank">#${i + 1}</div>
-          <div class="lb-name">${escapeHtml(row.username)}</div>
-          <div class="lb-coins"><img src="coin.png" alt="coin">${row.coins}</div>
-        </div>
-      `;
-    }).join('');
+function updateProgress(loaded) {
+  const pct = Math.round((loaded / totalAssets) * 100);
+  loadProgress.textContent = `${loaded} / ${totalAssets} assets`;
+  loadBarFill.style.width = pct + '%';
+  
+  if (loaded >= totalAssets) {
+    console.log('✅ All assets loaded! Starting game...');
+    setTimeout(() => {
+      loadingScreen.style.display = 'none';
+      hud.style.display = 'block';
+      startGame();
+    }, 300);
   }
+}
 
-  function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
+loadAssets();
 
-  loadLeaderboard();
-  setInterval(loadLeaderboard, 15000);
+// ============================================================
+// AUDIO SETUP
+// ============================================================
+const audio = {
+  music: new Audio('music_bg.mp3'),
+  coin: new Audio('sfx_coin.mp3'),
+  powerup: new Audio('sfx_powerup.mp3'),
+  hit: new Audio('sfx_hit.mp3'),
+  gameover: new Audio('sfx_gameover.mp3'),
+};
+audio.music.loop = true;
+audio.music.volume = 0.4;
+audio.music.preload = 'auto';
+audio.coin.volume = 0.35;
+audio.powerup.volume = 0.35;
+audio.hit.volume = 0.4;
+audio.gameover.volume = 0.5;
 
-  const tabSignup = document.getElementById('tabSignup');
-  const tabLogin = document.getElementById('tabLogin');
-  const signupForm = document.getElementById('signupForm');
-  const loginForm = document.getElementById('loginForm');
+let musicStarted = false;
 
-  tabSignup.addEventListener('click', () => {
-    tabSignup.classList.add('active');
-    tabLogin.classList.remove('active');
-    signupForm.style.display = 'block';
-    loginForm.style.display = 'none';
-  });
-  tabLogin.addEventListener('click', () => {
-    tabLogin.classList.add('active');
-    tabSignup.classList.remove('active');
-    loginForm.style.display = 'block';
-    signupForm.style.display = 'none';
-  });
-
-  let selectedChar = 1;
-  document.querySelectorAll('#su_charSelect .char-option').forEach(opt => {
-    opt.addEventListener('click', () => {
-      document.querySelectorAll('#su_charSelect .char-option').forEach(o => o.classList.remove('selected'));
-      opt.classList.add('selected');
-      selectedChar = parseInt(opt.dataset.char, 10);
-    });
-  });
-
-  signupForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const username = document.getElementById('su_username').value.trim();
-    const wallet = document.getElementById('su_wallet').value.trim();
-    const password = document.getElementById('su_password').value;
-    const errEl = document.getElementById('signupError');
-    const btn = document.getElementById('signupBtn');
-    errEl.textContent = '';
-
-    if (username.length < 3) {
-      errEl.textContent = 'Username must be at least 3 characters.';
-      return;
-    }
-    if (wallet.length < 20) {
-      errEl.textContent = 'Please enter a valid Solana wallet address.';
-      return;
-    }
-
-    btn.disabled = true;
-    btn.textContent = 'Creating...';
-
-    const { data, error } = await sb.rpc('signup_user', {
-      p_username: username,
-      p_wallet: wallet,
-      p_password: password,
-      p_character: selectedChar
-    });
-
-    btn.disabled = false;
-    btn.textContent = 'Create Account';
-
-    if (error) {
-      if (error.message && error.message.includes('USERNAME_TAKEN')) {
-        errEl.textContent = 'That username is already taken.';
-      } else {
-        errEl.textContent = 'Something went wrong. Please try again.';
-        console.error(error);
-      }
-      return;
-    }
-
-    const profile = data && data[0];
-    if (profile) {
-      saveSession({ id: profile.id, username: profile.username, character_choice: selectedChar, coins: 0, miles: 0 });
-      showPlayerSection();
-    }
-  });
-
-  loginForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const username = document.getElementById('li_username').value.trim();
-    const password = document.getElementById('li_password').value;
-    const errEl = document.getElementById('loginError');
-    const btn = document.getElementById('loginBtn');
-    errEl.textContent = '';
-
-    btn.disabled = true;
-    btn.textContent = 'Logging in...';
-
-    const { data, error } = await sb.rpc('login_user', {
-      p_username: username,
-      p_password: password
-    });
-
-    btn.disabled = false;
-    btn.textContent = 'Log In';
-
-    if (error || !data || data.length === 0) {
-      errEl.textContent = 'Invalid username or password.';
-      return;
-    }
-
-    const profile = data[0];
-    saveSession(profile);
-    showPlayerSection();
-  });
-
-  function saveSession(profile) {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(profile));
-  }
-  function getSession() {
-    const raw = localStorage.getItem(LOCAL_KEY);
-    return raw ? JSON.parse(raw) : null;
-  }
-  function clearSession() {
-    localStorage.removeItem(LOCAL_KEY);
-  }
-
-  const charImages = ['char1.png', 'char2.png', 'char3.png', 'char4.png'];
-
-  function showPlayerSection() {
-    const session = getSession();
-    if (!session) return;
-
-    document.getElementById('authSection').style.display = 'none';
-    document.getElementById('playerSection').style.display = 'block';
-    document.getElementById('playerName').textContent = session.username;
-    document.getElementById('playerCoins').textContent = session.coins || 0;
-    document.getElementById('playerMiles').textContent = Math.floor(session.miles || 0);
-
-    const charSelectEl = document.getElementById('play_charSelect');
-    charSelectEl.innerHTML = charImages.map((img, i) => {
-      const n = i + 1;
-      const sel = n === session.character_choice ? 'selected' : '';
-      return `<div class="char-option ${sel}" data-char="${n}"><img src="${img}" alt="Character ${n}"></div>`;
-    }).join('');
-
-    charSelectEl.querySelectorAll('.char-option').forEach(opt => {
-      opt.addEventListener('click', async () => {
-        charSelectEl.querySelectorAll('.char-option').forEach(o => o.classList.remove('selected'));
-        opt.classList.add('selected');
-        const charNum = parseInt(opt.dataset.char, 10);
-        session.character_choice = charNum;
-        saveSession(session);
-        await sb.rpc('update_character', { p_id: session.id, p_character: charNum });
-      });
+function startMusic() {
+  if (!musicStarted) {
+    audio.music.play().then(() => {
+      musicStarted = true;
+      console.log('🎵 Music started!');
+    }).catch((e) => {
+      console.log('Music autoplay blocked, waiting for user interaction...');
     });
   }
+}
 
-  function showAuthSection() {
-    document.getElementById('authSection').style.display = 'block';
-    document.getElementById('playerSection').style.display = 'none';
+function stopMusic() {
+  audio.music.pause();
+  audio.music.currentTime = 0;
+  musicStarted = false;
+}
+
+function tryStartMusicOnInteraction() {
+  if (!musicStarted && gameRunning) {
+    startMusic();
+  }
+}
+
+document.addEventListener('click', tryStartMusicOnInteraction);
+document.addEventListener('touchstart', tryStartMusicOnInteraction);
+document.addEventListener('keydown', tryStartMusicOnInteraction);
+
+// ============================================================
+// GAME STATE
+// ============================================================
+const GRAVITY = 0.5;
+const LIFT = -0.9;
+const MAX_UP_VEL = -9;
+const MAX_DOWN_VEL = 9;
+const START_SPEED = 3.0;
+const MAX_SPEED = 9;
+const SPEED_INCREMENT = 0.0025;
+const INVINCIBILITY_DURATION = 90;
+const MAGNET_RADIUS = 280; // Increased from 200
+const MAGNET_DURATION = 540; // 9 seconds (60fps * 9)
+const INVINCIBILITY_DURATION_POWERUP = 600; // 10 seconds
+
+// Power-up spawn rates
+const POWERUP_WEIGHTS = {
+  green: 0.15,
+  red: 0.40,
+  gold: 0.45
+};
+const POWERUP_SPAWN_CHANCE = 0.0025;
+const COIN_SPAWN_RATE = 0.04;
+
+let gameRunning = false;
+let speed = START_SPEED;
+let frame = 0;
+
+const player = {
+  x: 0, y: 0, w: 0, h: 0,
+  vy: 0,
+  lives: 2,
+  maxLives: 2,
+  coins: 0,
+  miles: 0,
+  invincible: 0,
+  blink: false,
+  tilt: 0,
+};
+
+let activePowerups = {
+  invincible: 0,
+  magnet: 0
+};
+let obstacles = [];
+let coinObjects = [];
+let powerupObjects = [];
+let particles = [];
+let bg1X = 0, bg2X = 0;
+let isPressing = false;
+let finalScoreSaved = false;
+let gameLoopId = null;
+
+// ============================================================
+// INIT GAME
+// ============================================================
+function initGame() {
+  const s = scale;
+  player.w = 85 * s;
+  player.h = 56 * s;
+  player.x = 90 * s;
+  player.y = H * 0.4;
+  player.vy = 0;
+  player.lives = 2;
+  player.maxLives = 2;
+  player.coins = 0;
+  player.miles = 0;
+  player.invincible = 0;
+  player.blink = false;
+  player.tilt = 0;
+
+  activePowerups.invincible = 0;
+  activePowerups.magnet = 0;
+  obstacles = [];
+  coinObjects = [];
+  powerupObjects = [];
+  particles = [];
+  speed = START_SPEED;
+  frame = 0;
+  bg1X = 0;
+  bg2X = W;
+  finalScoreSaved = false;
+
+  gameRunning = true;
+  gameOverlay.classList.remove('active');
+  
+  updateHUD();
+  updateLives();
+  updatePowerupIndicators();
+
+  startMusic();
+}
+
+// ============================================================
+// SPAWN FUNCTIONS
+// ============================================================
+function spawnObstacle() {
+  const s = scale;
+  const baseWidth = 60 * s;
+  const types = ['obstacle1', 'obstacle2', 'obstacle3'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  
+  let w = baseWidth;
+  if (type === 'obstacle1') {
+    w = baseWidth * (3 + Math.random());
+  }
+  
+  const h = 60 * s + Math.random() * 100 * s;
+  const y = Math.random() * (H - h - 40 * s) + 20 * s;
+  obstacles.push({ x: W, y, w, h, type, img: ASSETS[type] });
+}
+
+function spawnCoinPattern() {
+  const s = scale;
+  const baseY = Math.random() * (H - 140 * s) + 70 * s;
+  const pattern = Math.floor(Math.random() * 4);
+  const count = 4 + Math.floor(Math.random() * 4);
+  const spacing = 40 * s;
+
+  for (let i = 0; i < count; i++) {
+    let x = W + i * spacing * 0.7 + 30 * s;
+    let y = baseY;
+    if (pattern === 1) {
+      const angle = (i / count) * Math.PI - Math.PI / 2;
+      y = baseY + Math.sin(angle) * 70 * s;
+    } else if (pattern === 2) {
+      y = baseY + (i % 2 === 0 ? -35 * s : 35 * s);
+    } else if (pattern === 3) {
+      y = baseY + (i - count / 2) * 28 * s;
+    }
+    coinObjects.push({
+      x, y,
+      w: 24 * s,
+      h: 24 * s,
+      collected: false,
+      bobPhase: Math.random() * Math.PI * 2,
+    });
+  }
+}
+
+function spawnPowerup() {
+  const s = scale;
+  const types = ['green', 'red', 'gold'];
+  const weights = [POWERUP_WEIGHTS.green, POWERUP_WEIGHTS.red, POWERUP_WEIGHTS.gold];
+  let r = Math.random(), cum = 0, type = 'green';
+  for (let i = 0; i < types.length; i++) {
+    cum += weights[i];
+    if (r < cum) { type = types[i]; break; }
+  }
+  powerupObjects.push({
+    x: W,
+    y: Math.random() * (H - 80 * s) + 40 * s,
+    w: 60 * s,
+    h: 60 * s,
+    type,
+    img: ASSETS[type],
+    bobPhase: Math.random() * Math.PI * 2,
+    scale: 1,
+    pulsePhase: Math.random() * Math.PI * 2,
+  });
+}
+
+// ============================================================
+// PARTICLES
+// ============================================================
+function spawnParticles(x, y, count, color, speedMult = 1, sizeMult = 1) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = (2 + Math.random() * 5) * speedMult * scale;
+    const size = (4 + Math.random() * 8) * scale * sizeMult;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1,
+      life: 30 + Math.random() * 40,
+      maxLife: 70,
+      size: size,
+      color,
+      gravity: 0.08 + Math.random() * 0.05,
+    });
+  }
+}
+
+function spawnCoinBurst(x, y) {
+  spawnParticles(x, y, 20, '#fbbf24', 1.8, 1.2);
+  spawnParticles(x, y, 10, '#ffd700', 1.0, 0.6);
+  spawnParticles(x, y, 5, '#ffffff', 0.8, 0.4);
+}
+
+// ============================================================
+// UPDATE
+// ============================================================
+function update() {
+  if (!gameRunning) return;
+  frame++;
+
+  if (speed < MAX_SPEED) {
+    speed += SPEED_INCREMENT;
+    if (speed > MAX_SPEED) speed = MAX_SPEED;
   }
 
-  document.getElementById('logoutLink').addEventListener('click', () => {
-    clearSession();
-    showAuthSection();
-  });
+  bg1X -= speed;
+  bg2X -= speed;
+  if (bg1X <= -W) bg1X = bg2X + W;
+  if (bg2X <= -W) bg2X = bg1X + W;
 
-  document.getElementById('playBtn').addEventListener('click', () => {
-    const session = getSession();
-    if (!session) return;
-    window.location.href = `game.html?id=${encodeURIComponent(session.id)}&char=${session.character_choice}`;
-  });
+  if (isPressing) {
+    player.vy += LIFT;
+    player.tilt = Math.max(-15, player.tilt - 1.2);
+  } else {
+    player.vy += GRAVITY;
+    player.tilt = Math.min(15, player.tilt + 0.8);
+  }
+  player.vy = Math.max(MAX_UP_VEL, Math.min(MAX_DOWN_VEL, player.vy));
+  player.y += player.vy;
 
-  (function init() {
-    const session = getSession();
-    if (session) {
-      showPlayerSection();
+  if (player.y < 0) {
+    player.y = 0;
+    player.vy = 0;
+  }
+
+  const floorY = H - player.h;
+  if (player.y >= floorY) {
+    player.y = floorY;
+    player.vy = 0;
+    loseLife();
+    if (gameRunning) {
+      player.y = floorY - 30 * scale;
+      player.vy = -3;
+    }
+  }
+
+  if (player.invincible > 0) {
+    player.invincible--;
+    if (player.invincible > 0) {
+      player.blink = Math.floor(player.invincible / 4) % 2 === 0;
     } else {
-      showAuthSection();
+      player.blink = false;
     }
-  })();
-</script>
+  } else {
+    player.blink = false;
+  }
 
+  if (activePowerups.invincible > 0) activePowerups.invincible--;
+  if (activePowerups.magnet > 0) activePowerups.magnet--;
+
+  player.miles += speed * 0.002;
+
+  const obstacleInterval = Math.max(50, 100 - speed * 4);
+  if (frame % Math.floor(obstacleInterval) === 0) spawnObstacle();
+  if (Math.random() < COIN_SPAWN_RATE) spawnCoinPattern();
+  if (Math.random() < POWERUP_SPAWN_CHANCE) spawnPowerup();
+
+  // Update obstacles
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const obs = obstacles[i];
+    obs.x -= speed;
+    if (!player.blink && player.invincible === 0 && activePowerups.invincible === 0) {
+      if (rectCollide(player, obs)) {
+        loseLife();
+        if (!gameRunning) return;
+      }
+    }
+    if (obs.x + obs.w < -30) obstacles.splice(i, 1);
+  }
+
+  // Update coins with magnet
+  const magnetActive = activePowerups.magnet > 0;
+  for (let i = coinObjects.length - 1; i >= 0; i--) {
+    const coin = coinObjects[i];
+    if (coin.collected) { coinObjects.splice(i, 1); continue; }
+
+    coin.x -= speed;
+    coin.bobPhase += 0.05;
+    const bobY = Math.sin(coin.bobPhase) * 4 * scale;
+
+    if (magnetActive) {
+      const dx = player.x + player.w/2 - coin.x;
+      const dy = player.y + player.h/2 - (coin.y + bobY);
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < MAGNET_RADIUS && dist > 5) {
+        const pullSpeed = 12 + (1 - dist / MAGNET_RADIUS) * 10;
+        coin.x += (dx / dist) * pullSpeed;
+        coin.y += (dy / dist) * pullSpeed;
+      }
+    }
+
+    const coinRect = { x: coin.x, y: coin.y + bobY, w: coin.w, h: coin.h };
+    if (rectCollide(player, coinRect)) {
+      coin.collected = true;
+      player.coins++;
+      spawnCoinBurst(coin.x + coin.w/2, coin.y + coin.h/2);
+      audio.coin.currentTime = 0;
+      audio.coin.play().catch(() => {});
+      coinObjects.splice(i, 1);
+      updateHUD();
+      continue;
+    }
+
+    if (coin.x + coin.w < -30) coinObjects.splice(i, 1);
+  }
+
+  // Update powerups
+  for (let i = powerupObjects.length - 1; i >= 0; i--) {
+    const pu = powerupObjects[i];
+    pu.x -= speed;
+    pu.bobPhase += 0.06;
+    pu.pulsePhase += 0.08;
+    pu.scale = 1 + Math.sin(pu.pulsePhase) * 0.15;
+    const bobY = Math.sin(pu.bobPhase) * 5 * scale;
+
+    const puRect = { 
+      x: pu.x + (pu.w - pu.w * pu.scale) / 2, 
+      y: pu.y + bobY + (pu.h - pu.h * pu.scale) / 2, 
+      w: pu.w * pu.scale, 
+      h: pu.h * pu.scale 
+    };
+    if (rectCollide(player, puRect)) {
+      applyPowerup(pu.type);
+      const color = pu.type === 'green' ? '#44ff88' : pu.type === 'red' ? '#ff4444' : '#ffd700';
+      spawnParticles(pu.x + pu.w/2, pu.y + pu.h/2, 25, color, 2.2, 1.2);
+      audio.powerup.currentTime = 0;
+      audio.powerup.play().catch(() => {});
+      powerupObjects.splice(i, 1);
+      updatePowerupIndicators();
+      continue;
+    }
+
+    if (pu.x + pu.w < -30) powerupObjects.splice(i, 1);
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += p.gravity || 0.05;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  updateHUD();
+  updateLives();
+  updatePowerupIndicators();
+  
+  const speedVal = Math.round(speed * 10) / 10;
+  hudSpeedVal.textContent = speedVal;
+  const pct = ((speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 100);
+  speedBarFill.style.width = Math.min(100, pct) + '%';
+  
+  speedBarFill.className = 'fill';
+  if (speed < 4.5) {
+    speedBarFill.classList.add('slow');
+  } else if (speed < 7) {
+    speedBarFill.classList.add('medium');
+  } else {
+    speedBarFill.classList.add('fast');
+  }
+}
+
+// ============================================================
+// COLLISION
+// ============================================================
+function rectCollide(a, b) {
+  const pad = 8 * scale;
+  return a.x + pad < b.x + b.w - pad &&
+         a.x + a.w - pad > b.x + pad &&
+         a.y + pad < b.y + b.h - pad &&
+         a.y + a.h - pad > b.y + pad;
+}
+
+// ============================================================
+// LOSE LIFE
+// ============================================================
+function loseLife() {
+  if (player.invincible > 0 || activePowerups.invincible > 0) return;
+  if (!gameRunning) return;
+
+  player.lives--;
+  spawnParticles(player.x + player.w/2, player.y + player.h/2, 20, '#ff4444', 1.5, 1.2);
+  audio.hit.currentTime = 0;
+  audio.hit.play().catch(() => {});
+
+  if (player.lives <= 0) {
+    gameOver();
+    return;
+  }
+
+  player.invincible = INVINCIBILITY_DURATION;
+  player.vy = -5;
+  updateLives();
+}
+
+// ============================================================
+// APPLY POWERUP
+// ============================================================
+function applyPowerup(type) {
+  if (type === 'green') {
+    if (player.lives < player.maxLives + 1) {
+      player.lives++;
+      player.maxLives = Math.max(player.maxLives, player.lives);
+      updateLives();
+      const icons = hudLives.querySelectorAll('.life-icon');
+      if (icons.length > 0) {
+        const lastIcon = icons[icons.length - 1];
+        lastIcon.classList.add('gained');
+        setTimeout(() => lastIcon.classList.remove('gained'), 500);
+      }
+    }
+  } else if (type === 'red') {
+    activePowerups.invincible = INVINCIBILITY_DURATION_POWERUP;
+  } else if (type === 'gold') {
+    activePowerups.magnet = MAGNET_DURATION;
+  }
+  updatePowerupIndicators();
+}
+
+// ============================================================
+// GAME OVER
+// ============================================================
+async function gameOver() {
+  if (!gameRunning) return;
+  gameRunning = false;
+
+  stopMusic();
+  audio.gameover.currentTime = 0;
+  audio.gameover.play().catch(() => {});
+
+  if (!finalScoreSaved && PLAYER_ID) {
+    finalScoreSaved = true;
+    try {
+      await sb.rpc('update_score', {
+        p_id: PLAYER_ID,
+        p_coins_earned: player.coins,
+        p_miles_earned: player.miles
+      });
+    } catch (e) {
+      console.error('Failed to save score:', e);
+    }
+  }
+
+  let highScore = player.coins;
+  try {
+    const { data } = await sb
+      .from('profiles')
+      .select('coins')
+      .eq('id', PLAYER_ID)
+      .single();
+    if (data) {
+      finalTotalCoins.textContent = data.coins || 0;
+      highScore = data.coins || 0;
+    }
+  } catch (e) {}
+
+  finalCoins.textContent = player.coins;
+  finalMiles.textContent = Math.round(player.miles * 10) / 10;
+  finalHighScore.textContent = highScore;
+
+  if (player.coins >= highScore && player.coins > 0) {
+    highScoreMsg.style.display = 'block';
+  } else {
+    highScoreMsg.style.display = 'none';
+  }
+
+  setTimeout(() => {
+    gameOverlay.classList.add('active');
+  }, 400);
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render() {
+  ctx.clearRect(0, 0, W, H);
+
+  if (ASSETS.background1) ctx.drawImage(ASSETS.background1, bg1X, 0, W, H);
+  if (ASSETS.background2) ctx.drawImage(ASSETS.background2, bg2X, 0, W, H);
+
+  for (const coin of coinObjects) {
+    if (coin.collected) continue;
+    const bobY = Math.sin(coin.bobPhase) * 4 * scale;
+    if (ASSETS.coin) ctx.drawImage(ASSETS.coin, coin.x, coin.y + bobY, coin.w, coin.h);
+  }
+
+  for (const pu of powerupObjects) {
+    const bobY = Math.sin(pu.bobPhase) * 5 * scale;
+    const s = pu.scale || 1;
+    const w = pu.w * s;
+    const h = pu.h * s;
+    const x = pu.x + (pu.w - w) / 2;
+    const y = pu.y + bobY + (pu.h - h) / 2;
+    
+    const glowColor = pu.type === 'green' ? 'rgba(68,255,136,' : 
+                      pu.type === 'red' ? 'rgba(255,68,68,' : 
+                      'rgba(255,215,0,';
+    const glowIntensity = 0.2 + Math.sin(pu.pulsePhase || 0) * 0.15;
+    ctx.shadowColor = glowColor + glowIntensity + ')';
+    ctx.shadowBlur = 40 * scale;
+    
+    if (pu.img) ctx.drawImage(pu.img, x, y, w, h);
+    ctx.shadowBlur = 0;
+  }
+
+  for (const obs of obstacles) {
+    if (obs.img) ctx.drawImage(obs.img, obs.x, obs.y, obs.w, obs.h);
+  }
+
+  for (const p of particles) {
+    const alpha = p.life / p.maxLife;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (!player.blink) {
+    let charKey = `char${SELECTED_CHAR}`;
+    let img = ASSETS[charKey] || ASSETS.player;
+    
+    let alpha = 1;
+    let shadowBlur = 0;
+    let shadowColor = 'transparent';
+    
+    if (activePowerups.invincible > 0) {
+      alpha = 0.5 + Math.sin(frame * 0.15) * 0.25;
+      shadowBlur = 30 * scale;
+      shadowColor = '#ff4444';
+    }
+    
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = shadowColor;
+    ctx.shadowBlur = shadowBlur;
+
+    ctx.save();
+    const cx = player.x + player.w/2;
+    const cy = player.y + player.h/2;
+    ctx.translate(cx, cy);
+    ctx.rotate(player.tilt * Math.PI / 180);
+    
+    if (img) {
+      ctx.drawImage(img, -player.w/2, -player.h/2, player.w, player.h);
+    }
+    
+    ctx.restore();
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+  }
+}
+
+// ============================================================
+// HUD UPDATES
+// ============================================================
+function updateHUD() {
+  hudCoins.textContent = player.coins;
+  hudMiles.textContent = Math.round(player.miles * 10) / 10;
+}
+
+function updateLives() {
+  const s = scale;
+  const size = 30 * Math.min(1.2, s / 16);
+  hudLives.innerHTML = '';
+  for (let i = 0; i < player.maxLives; i++) {
+    const img = document.createElement('img');
+    // Use green.png for lives - try multiple sources
+    if (ASSETS.green && ASSETS.green.src) {
+      img.src = ASSETS.green.src;
+    } else {
+      img.src = 'green.png';
+    }
+    img.className = 'life-icon' + (i >= player.lives ? ' lost' : '');
+    img.style.width = size + 'px';
+    img.style.height = size + 'px';
+    img.alt = 'Life';
+    // Force reload if broken
+    img.onerror = function() {
+      this.src = 'green.png';
+    };
+    hudLives.appendChild(img);
+  }
+}
+
+function updatePowerupIndicators() {
+  hudPowerups.innerHTML = '';
+  
+  if (activePowerups.invincible > 0) {
+    const el = document.createElement('div');
+    el.className = 'powerup-indicator red';
+    const seconds = Math.ceil(activePowerups.invincible / 60);
+    el.innerHTML = `
+      <img src="red.png" onerror="this.style.display='none'">
+      <span class="name">Phase Pill</span>
+      <span class="timer">${seconds}s</span>
+    `;
+    hudPowerups.appendChild(el);
+  }
+  
+  if (activePowerups.magnet > 0) {
+    const el = document.createElement('div');
+    el.className = 'powerup-indicator gold';
+    const seconds = Math.ceil(activePowerups.magnet / 60);
+    el.innerHTML = `
+      <img src="gold.png" onerror="this.style.display='none'">
+      <span class="name">Magnet Pill</span>
+      <span class="timer">${seconds}s</span>
+    `;
+    hudPowerups.appendChild(el);
+  }
+}
+
+// ============================================================
+// INPUT
+// ============================================================
+function handlePress(e) { 
+  if (e) e.preventDefault(); 
+  isPressing = true;
+  tryStartMusicOnInteraction();
+}
+function handleRelease(e) { if (e) e.preventDefault(); isPressing = false; }
+
+canvas.addEventListener('mousedown', handlePress);
+canvas.addEventListener('mouseup', handleRelease);
+canvas.addEventListener('mouseleave', handleRelease);
+canvas.addEventListener('touchstart', handlePress, { passive: false });
+canvas.addEventListener('touchend', handleRelease, { passive: false });
+canvas.addEventListener('touchcancel', handleRelease, { passive: false });
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.key === ' ' || e.key === 'ArrowUp') {
+    e.preventDefault(); 
+    isPressing = true;
+    tryStartMusicOnInteraction();
+  }
+});
+document.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' || e.key === ' ' || e.key === 'ArrowUp') {
+    e.preventDefault(); isPressing = false;
+  }
+});
+
+document.addEventListener('touchmove', (e) => {
+  if (e.target === canvas) e.preventDefault();
+}, { passive: false });
+
+// ============================================================
+// GAME LOOP
+// ============================================================
+function gameLoop() {
+  update();
+  render();
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+// ============================================================
+// START GAME
+// ============================================================
+function startGame() {
+  console.log('🎮 Starting game...');
+  console.log('Canvas size:', W, 'x', H);
+  console.log('Scale:', scale);
+  console.log('Player ID:', PLAYER_ID);
+  console.log('Character:', SELECTED_CHAR);
+  
+  if (W === 0 || H === 0) {
+    resizeCanvas();
+  }
+  
+  initGame();
+  
+  if (gameLoopId) {
+    cancelAnimationFrame(gameLoopId);
+  }
+  
+  gameLoop();
+  console.log('✅ Game started!');
+}
+
+// ============================================================
+// BUTTONS
+// ============================================================
+retryBtn.addEventListener('click', () => {
+  gameOverlay.classList.remove('active');
+  finalScoreSaved = false;
+  initGame();
+});
+
+homeBtn.addEventListener('click', () => {
+  window.location.href = 'index.html';
+});
+
+// ============================================================
+// PREVENT DEFAULT BEHAVIORS
+// ============================================================
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+console.log('🛩️ Pill Drop loading...');
+console.log('Player:', PLAYER_USERNAME);
+</script>
 </body>
 </html>

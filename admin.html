@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pill Drop - Admin Panel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #0a0a12;
+    color: #f0f0f5;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100%;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  #app {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: #131320;
+    border-radius: 16px;
+    border: 1px solid #232336;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header .logo-wrap img {
+    height: 40px;
+    width: auto;
+    border-radius: 8px;
+  }
+  header .logo-wrap .brand {
+    font-weight: 800;
+    font-size: 22px;
+    background: linear-gradient(135deg, #7b2ff7, #f107a3);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header .admin-badge {
+    background: #7b2ff7;
+    color: #fff;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .logout-btn {
+    background: #1a1a2e;
+    border: 1px solid #2a2a44;
+    color: #ff8b8b;
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .logout-btn:hover { background: #2a1a1a; border-color: #ff4444; }
+
+  /* ===== LOGIN SCREEN ===== */
+  #loginScreen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 80vh;
+  }
+  #loginScreen .login-box {
+    background: #131320;
+    border: 1px solid #232336;
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    max-width: 400px;
+  }
+  #loginScreen .login-box h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  #loginScreen .login-box .sub {
+    color: #8888aa;
+    text-align: center;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+  #loginScreen .login-box .field {
+    margin-bottom: 14px;
+  }
+  #loginScreen .login-box .field label {
+    display: block;
+    font-size: 12px;
+    color: #9999bb;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  #loginScreen .login-box .field input {
+    width: 100%;
+    padding: 12px 14px;
+    background: #0a0a14;
+    border: 1px solid #2a2a40;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 14px;
+  }
+  #loginScreen .login-box .field input:focus {
+    outline: none;
+    border-color: #7b2ff7;
+  }
+  #loginScreen .login-box .login-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #7b2ff7, #f107a3);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  #loginScreen .login-box .login-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  #loginScreen .login-box .error {
+    color: #f87171;
+    font-size: 13px;
+    text-align: center;
+    margin-top: 12px;
+    min-height: 20px;
+  }
+
+  /* ===== ADMIN CONTENT ===== */
+  #adminContent {
+    display: none;
+  }
+
+  /* ===== STATS ROW ===== */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: #131320;
+    border: 1px solid #232336;
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .stat-card .num {
+    font-size: 28px;
+    font-weight: 800;
+    color: #fbbf24;
+  }
+  .stat-card .lbl {
+    font-size: 12px;
+    color: #8888aa;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+  .stat-card .num.green { color: #4ade80; }
+  .stat-card .num.purple { color: #a78bfa; }
+
+  /* ===== TABLE ===== */
+  .table-wrap {
+    background: #131320;
+    border: 1px solid #232336;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .table-wrap .table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #232336;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .table-wrap .table-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .table-wrap .table-header .search-box {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .table-wrap .table-header .search-box input {
+    padding: 8px 14px;
+    background: #0a0a14;
+    border: 1px solid #2a2a40;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 13px;
+    width: 200px;
+  }
+  .table-wrap .table-header .search-box input:focus {
+    outline: none;
+    border-color: #7b2ff7;
+  }
+  .table-wrap .table-header .refresh-btn {
+    background: #1a1a2e;
+    border: 1px solid #2a2a44;
+    color: #8888aa;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+  .table-wrap .table-header .refresh-btn:hover {
+    background: #22223a;
+    color: #fff;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    padding: 0 4px 4px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead {
+    background: #0e0e18;
+    border-bottom: 2px solid #232336;
+  }
+  th {
+    text-align: left;
+    padding: 14px 16px;
+    font-weight: 700;
+    color: #8888aa;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #1a1a28;
+    vertical-align: middle;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  tr.paid td { opacity: 0.5; }
+
+  /* ===== WALLET ADDRESS: tap-to-expand + copy button ===== */
+  .wallet-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .wallet-addr {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: #88ccff;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    cursor: pointer;
+    padding: 3px 6px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .wallet-addr:hover { background: rgba(136, 204, 255, 0.08); }
+  .wallet-addr.expanded {
+    max-width: none;
+    white-space: normal;
+    word-break: break-all;
+    background: rgba(136, 204, 255, 0.08);
+  }
+  .copy-btn {
+    flex-shrink: 0;
+    background: #1a1a2e;
+    border: 1px solid #2a2a44;
+    color: #8888aa;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { background: #22223a; color: #fff; border-color: #7b2ff7; }
+  .copy-btn.copied { background: #064e3b; color: #4ade80; border-color: #0f766e; }
+  .copy-btn:active { transform: scale(0.92); }
+
+  .char-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #1a1a2e;
+    padding: 2px 10px 2px 6px;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+  .char-badge img {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    object-fit: contain;
+  }
+
+  .paid-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .paid-badge.paid { background: #064e3b; color: #4ade80; }
+  .paid-badge.unpaid { background: #451a1a; color: #f87171; }
+
+  .pay-btn {
+    padding: 5px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+  }
+  .pay-btn:active { transform: scale(0.95); }
+  .pay-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .pay-btn.unpay {
+    background: #2a2a44;
+    color: #8888aa;
+  }
+
+  .rank-badge {
+    display: inline-block;
+    font-weight: 800;
+    font-size: 14px;
+    min-width: 28px;
+  }
+  .rank-badge.gold { color: #ffd700; }
+  .rank-badge.silver { color: #c0c0c0; }
+  .rank-badge.bronze { color: #cd7f32; }
+
+  .no-data {
+    text-align: center;
+    padding: 40px;
+    color: #555577;
+    font-size: 14px;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    #app { padding: 12px; }
+    header { padding: 12px 16px; flex-direction: column; align-items: stretch; text-align: center; }
+    header .logo-wrap { justify-content: center; }
+    .table-wrap .table-header { flex-direction: column; align-items: stretch; }
+    .table-wrap .table-header .search-box { flex-wrap: wrap; }
+    .table-wrap .table-header .search-box input { width: 100%; }
+    th, td { padding: 8px 10px; font-size: 12px; }
+    .wallet-addr { max-width: 90px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .stats-row { grid-template-columns: 1fr; }
+    table { font-size: 11px; }
+    th, td { padding: 6px 8px; }
+    .char-badge img { width: 16px; height: 16px; }
+    .pay-btn { padding: 4px 10px; font-size: 10px; }
+    .wallet-addr { max-width: 70px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="loginScreen">
+    <div class="login-box">
+      <div style="text-align:center; margin-bottom:16px;">
+        <img src="logo.png" alt="Pill Drop" style="height:50px; border-radius:10px;" onerror="this.style.display='none'">
+        <h2 style="margin-top:8px;">Admin Panel</h2>
+      </div>
+      <div class="sub">🔐 Secure access only</div>
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="adminUser" placeholder="Enter admin username" autocomplete="username">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="adminPass" placeholder="Enter admin password" autocomplete="current-password">
+      </div>
+      <button class="login-btn" id="loginBtn">Access Panel</button>
+      <div class="error" id="loginError"></div>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN CONTENT ===== -->
+  <div id="adminContent">
+
+    <!-- Header -->
+    <header>
+      <div class="logo-wrap">
+        <img src="logo.png" alt="Pill Drop" onerror="this.style.display='none'">
+        <span class="brand">Pill Drop</span>
+        <span class="admin-badge">ADMIN</span>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span style="color:#8888aa; font-size:13px;" id="adminUserDisplay">melodies</span>
+        <button class="logout-btn" id="adminLogout">🚪 Logout</button>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div class="stats-row" id="statsRow">
+      <div class="stat-card">
+        <div class="num" id="statTotalPlayers">0</div>
+        <div class="lbl">Total Players</div>
+      </div>
+      <div class="stat-card">
+        <div class="num green" id="statTotalCoins">0</div>
+        <div class="lbl">Total Coins</div>
+      </div>
+      <div class="stat-card">
+        <div class="num purple" id="statTopCoins">0</div>
+        <div class="lbl">Top Player Coins</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statPaidCount">0</div>
+        <div class="lbl">Paid This Hour</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap">
+      <div class="table-header">
+        <h3>👥 All Players</h3>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Search username or wallet...">
+          <button class="refresh-btn" id="refreshBtn">🔄 Refresh</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Username</th>
+              <th>Wallet Address</th>
+              <th>Character</th>
+              <th>🪙 Coins</th>
+              <th>📏 Miles</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="8" class="no-data">Loading players...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="text-align:center; color:#555577; font-size:11px; padding:24px 0 8px;">
+      Pill Drop Admin Panel &copy; 2026 &middot; All data is live from Supabase &middot; Tap a wallet address to expand, tap 📋 to copy
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ============================================================
+  // SUPABASE SETUP — plain REST/RPC calls, no SDK (matches the
+  // main site; avoids the SDK's background session/lock behavior
+  // that breaks on some mobile browsers).
+  // ============================================================
+  const SUPABASE_URL = 'https://qjjyblckjvgrqpbmdqri.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqanlibGNranZncnFwYm1kcXJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MjAwODEsImV4cCI6MjA5ODM5NjA4MX0.63rAui5uAhwgpZiT1ykoyI6UawLRh2omPgkEpzNq7H8';
+
+  async function rpcCall(fnName, payload) {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fnName, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify(payload || {})
+    });
+    let json = null;
+    try { json = await res.json(); } catch { /* empty body ok */ }
+    if (!res.ok) {
+      const msg = (json && (json.message || json.error_description || json.error)) || ('Request failed (' + res.status + ')');
+      throw new Error(msg);
+    }
+    return json;
+  }
+
+  // ============================================================
+  // ADMIN CREDENTIALS
+  // ============================================================
+  const ADMIN_USER = 'melodies';
+  const ADMIN_PASS = 'Jmelodies@20';
+
+  // ============================================================
+  // DOM REFS
+  // ============================================================
+  const loginScreen = document.getElementById('loginScreen');
+  const adminContent = document.getElementById('adminContent');
+  const adminUser = document.getElementById('adminUser');
+  const adminPass = document.getElementById('adminPass');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+  const adminUserDisplay = document.getElementById('adminUserDisplay');
+  const adminLogout = document.getElementById('adminLogout');
+  const tableBody = document.getElementById('tableBody');
+  const searchInput = document.getElementById('searchInput');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const statTotalPlayers = document.getElementById('statTotalPlayers');
+  const statTotalCoins = document.getElementById('statTotalCoins');
+  const statTopCoins = document.getElementById('statTopCoins');
+  const statPaidCount = document.getElementById('statPaidCount');
+
+  // ============================================================
+  // SESSION
+  // ============================================================
+  const ADMIN_SESSION_KEY = 'pilldrop_admin_session';
+
+  function saveAdminSession() {
+    localStorage.setItem(ADMIN_SESSION_KEY, 'true');
+  }
+
+  function clearAdminSession() {
+    localStorage.removeItem(ADMIN_SESSION_KEY);
+  }
+
+  function checkAdminSession() {
+    return localStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+  }
+
+  // ============================================================
+  // LOGIN
+  // ============================================================
+  loginBtn.addEventListener('click', () => {
+    const user = adminUser.value.trim();
+    const pass = adminPass.value.trim();
+    loginError.textContent = '';
+
+    if (user === ADMIN_USER && pass === ADMIN_PASS) {
+      saveAdminSession();
+      showAdminPanel();
+    } else {
+      loginError.textContent = '❌ Invalid username or password.';
+      adminPass.value = '';
+      adminPass.focus();
+    }
+  });
+
+  adminPass.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') loginBtn.click();
+  });
+
+  // ============================================================
+  // LOGOUT
+  // ============================================================
+  adminLogout.addEventListener('click', () => {
+    clearAdminSession();
+    showLoginScreen();
+  });
+
+  // ============================================================
+  // SHOW/HIDE
+  // ============================================================
+  function showLoginScreen() {
+    loginScreen.style.display = 'flex';
+    adminContent.style.display = 'none';
+    adminUser.value = '';
+    adminPass.value = '';
+    loginError.textContent = '';
+  }
+
+  function showAdminPanel() {
+    loginScreen.style.display = 'none';
+    adminContent.style.display = 'block';
+    adminUserDisplay.textContent = ADMIN_USER;
+    loadData();
+  }
+
+  // ============================================================
+  // LOAD DATA
+  // ============================================================
+  let allPlayers = [];
+  let paidSet = new Set();
+
+  async function loadData() {
+    tableBody.innerHTML = '<tr><td colspan="8" class="no-data">Loading players...</td></tr>';
+
+    try {
+      const data = await rpcCall('admin_get_profiles');
+
+      if (!data || data.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="8" class="no-data">No players registered yet.</td></tr>';
+        updateStats([]);
+        return;
+      }
+
+      allPlayers = data;
+      loadPaidStatus();
+      updateStats(data);
+      renderTable(data, searchInput.value);
+
+    } catch (e) {
+      console.error('Load error:', e);
+      tableBody.innerHTML = '<tr><td colspan="8" class="no-data">⚠️ Error: ' + escapeHtml(e.message || 'Failed to load data') + '</td></tr>';
+    }
+  }
+
+  // ============================================================
+  // PAID STATUS (stored locally since no separate table)
+  // ============================================================
+  function loadPaidStatus() {
+    try {
+      const raw = localStorage.getItem('pilldrop_paid_status');
+      paidSet = raw ? new Set(JSON.parse(raw)) : new Set();
+    } catch {
+      paidSet = new Set();
+    }
+  }
+
+  function savePaidStatus() {
+    try {
+      localStorage.setItem('pilldrop_paid_status', JSON.stringify([...paidSet]));
+    } catch {}
+  }
+
+  function isPaid(username) {
+    return paidSet.has(username);
+  }
+
+  function togglePaid(username) {
+    if (paidSet.has(username)) {
+      paidSet.delete(username);
+    } else {
+      paidSet.add(username);
+    }
+    savePaidStatus();
+    renderTable(allPlayers, searchInput.value);
+    updateStats(allPlayers);
+  }
+
+  // ============================================================
+  // UPDATE STATS
+  // ============================================================
+  function updateStats(data) {
+    const total = data.length;
+    const totalCoins = data.reduce((sum, p) => sum + (p.coins || 0), 0);
+    const topCoins = data.length > 0 ? Math.max(...data.map(p => p.coins || 0)) : 0;
+    const paidCount = data.filter(p => isPaid(p.username)).length;
+
+    statTotalPlayers.textContent = total;
+    statTotalCoins.textContent = totalCoins;
+    statTopCoins.textContent = topCoins;
+    statPaidCount.textContent = paidCount;
+  }
+
+  // ============================================================
+  // RENDER TABLE
+  // ============================================================
+  function renderTable(data, search = '') {
+    const searchLower = search.toLowerCase().trim();
+
+    let filtered = data;
+    if (searchLower) {
+      filtered = data.filter(p =>
+        p.username.toLowerCase().includes(searchLower) ||
+        (p.wallet_address || '').toLowerCase().includes(searchLower)
+      );
+    }
+
+    filtered = [...filtered].sort((a, b) => (b.coins || 0) - (a.coins || 0));
+
+    if (filtered.length === 0) {
+      tableBody.innerHTML = '<tr><td colspan="8" class="no-data">No players match your search.</td></tr>';
+      return;
+    }
+
+    const charImages = ['char1.png', 'char2.png', 'char3.png', 'char4.png'];
+
+    tableBody.innerHTML = filtered.map((p, idx) => {
+      const rank = idx + 1;
+      let rankClass = '';
+      if (rank === 1) rankClass = 'gold';
+      else if (rank === 2) rankClass = 'silver';
+      else if (rank === 3) rankClass = 'bronze';
+
+      const charIdx = (p.character_choice || 1) - 1;
+      const charImg = charImages[charIdx] || 'char1.png';
+      const paid = isPaid(p.username);
+      const wallet = p.wallet_address || '';
+
+      return `
+        <tr class="${paid ? 'paid' : ''}">
+          <td><span class="rank-badge ${rankClass}">#${rank}</span></td>
+          <td><strong>${escapeHtml(p.username)}</strong></td>
+          <td>
+            <div class="wallet-cell">
+              <span class="wallet-addr" data-wallet="${escapeHtml(wallet)}">${escapeHtml(wallet)}</span>
+              <button class="copy-btn" data-wallet="${escapeHtml(wallet)}" title="Copy full address">📋</button>
+            </div>
+          </td>
+          <td>
+            <span class="char-badge">
+              <img src="${charImg}" onerror="this.style.display='none'">
+              ${charIdx + 1}
+            </span>
+          </td>
+          <td>${p.coins || 0}</td>
+          <td>${Math.round((p.miles || 0) * 10) / 10}</td>
+          <td>
+            <span class="paid-badge ${paid ? 'paid' : 'unpaid'}">
+              ${paid ? '✅ Paid' : '⏳ Unpaid'}
+            </span>
+          </td>
+          <td>
+            <button class="pay-btn ${paid ? 'unpay' : ''}" data-username="${escapeHtml(p.username)}">
+              ${paid ? '↩️ Unmark' : '💰 Mark Paid'}
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ============================================================
+  // COPY TO CLIPBOARD (with fallback for older/odd mobile browsers)
+  // ============================================================
+  function copyText(text, btn) {
+    const done = () => {
+      const original = btn.textContent;
+      btn.textContent = '✅';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.classList.remove('copied');
+      }, 1400);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    const tmp = document.createElement('textarea');
+    tmp.value = text;
+    tmp.style.position = 'fixed';
+    tmp.style.opacity = '0';
+    document.body.appendChild(tmp);
+    tmp.select();
+    try { document.execCommand('copy'); } catch {}
+    document.body.removeChild(tmp);
+    done();
+  }
+
+  // ============================================================
+  // TABLE CLICK DELEGATION — copy button, tap-to-expand wallet,
+  // and mark-paid button all handled here (no inline onclick with
+  // raw wallet strings, which is safer).
+  // ============================================================
+  tableBody.addEventListener('click', (e) => {
+    const copyBtn = e.target.closest('.copy-btn');
+    if (copyBtn) {
+      copyText(copyBtn.dataset.wallet, copyBtn);
+      return;
+    }
+    const addr = e.target.closest('.wallet-addr');
+    if (addr) {
+      addr.classList.toggle('expanded');
+      return;
+    }
+    const payBtn = e.target.closest('.pay-btn');
+    if (payBtn) {
+      togglePaid(payBtn.dataset.username);
+    }
+  });
+
+  // ============================================================
+  // SEARCH
+  // ============================================================
+  searchInput.addEventListener('input', () => {
+    renderTable(allPlayers, searchInput.value);
+  });
+
+  // ============================================================
+  // REFRESH
+  // ============================================================
+  refreshBtn.addEventListener('click', () => {
+    loadData();
+  });
+
+  // ============================================================
+  // AUTO-REFRESH (every 30 seconds)
+  // ============================================================
+  setInterval(() => {
+    if (adminContent.style.display !== 'none') {
+      loadData();
+    }
+  }, 30000);
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  if (checkAdminSession()) {
+    showAdminPanel();
+  } else {
+    showLoginScreen();
+  }
+
+  console.log('🔐 Pill Drop Admin Panel loaded');
+</script>
+
+</body>
+</html>
